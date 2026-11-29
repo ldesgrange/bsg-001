@@ -51,19 +51,23 @@ jobs:
       - name: Check the layer boundaries
         run: mise run architecture
 
-      # Every test that needs no hardware, with the specifications run against fake devices.
-      - name: Run the tests and the executable specifications
-        id: tests
+      - name: Run the tests
         run: mise run tests
+
+      # Every specification, run against fake devices.
+      - name: Run the executable specifications
+        id: specs
+        if: ${{ !cancelled() }}
+        run: mise run specs-e2e
 
       # On main, the manual is published with the results of the run above, failures included.
       # It is written only when the specifications ran, whether they passed or not.
       - name: Write the manual with the results of its examples
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.tests.outcome != 'skipped' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome != 'skipped' }}
         run: mise run specs-report
 
       - name: Upload the manual for GitHub Pages
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.tests.outcome != 'skipped' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome != 'skipped' }}
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: target/specs-report

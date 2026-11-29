@@ -31,7 +31,8 @@ run = "cargo fmt --all"
 
 [tasks.lint]
 description = "Run lint checks"
-run = "cargo clippy --locked --all-targets -- -D warnings"
+# `--all-targets` leaves out the executable specifications, since their target is not a test by default, so they are linted on their own.
+run = ["cargo clippy --locked --all-targets -- -D warnings", "cargo clippy --locked --test oaths -- -D warnings"]
 
 [tasks.architecture]
 description = "Check that the domain and application crates depend on nothing their allow lists do not name"
@@ -42,7 +43,7 @@ run = [
 ]
 
 [tasks.tests]
-description = "Run every test that does not require Bluetooth hardware, executable specifications included"
+description = "Run the unit and integration tests that need no Bluetooth hardware; the executable specifications run with specs-e2e"
 run = "cargo test --locked"
 
 [tasks.specs-e2e]
@@ -76,5 +77,5 @@ description = "Lint the GitHub Actions workflows"
 run = "jactionlint"
 
 [tasks.check]
-description = "Run formatting, lint, workflow lint, architecture checks and tests"
-run = ["mise run format-check", "mise run lint", "mise run lint-actions", "mise run architecture", "mise run tests"]
+description = "Run formatting, lint, workflow lint, architecture checks, tests and the executable specifications"
+run = ["mise run format-check", "mise run lint", "mise run lint-actions", "mise run architecture", "mise run tests", "mise run specs-e2e"]

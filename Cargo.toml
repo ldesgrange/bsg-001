@@ -59,7 +59,9 @@ varar-config = "~0.8"
 varar-core = "~0.8"
 varar-runner = "~0.8"
 
+# The executable specifications run on their own with `mise run specs-e2e`, not with the other tests.
 [[test]]
 name = "oaths"
 path = "tests/oaths.rs"
 harness = false
+test = false
