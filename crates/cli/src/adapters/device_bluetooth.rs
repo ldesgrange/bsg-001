@@ -43,6 +43,8 @@ impl DeviceTransport for BluetoothTransport {
         let wait = if more_expected { REPLY_TIMEOUT } else { DOWNLOAD_SILENCE };
         match receive_packet(&mut self.notifications, self.log.uuid, wait).await {
             Err(error) if more_expected => Err(error),
+            // Once every announced record has arrived, a closed notification stream ends the download like silence does:
+            // the records are complete, the checksum still guards them, and a lost connection fails the next query.
             packet => Ok(packet.ok()),
         }
     }
