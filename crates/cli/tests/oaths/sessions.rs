@@ -60,6 +60,8 @@ fn device_steps(steps: &mut Steps<World>) {
     steps.stimulus("A device at address {string} stores the name it is sent.", |mut world: World, address: String| {
         world.device = Some(FakeDevice::storing(&address));
         world.address = Some(address);
+        // The device answers a query with readings of its own, which a real device cannot match.
+        world.shows_device_values = true;
         Ok(world)
     });
     steps.stimulus(
@@ -87,6 +89,11 @@ fn device_steps(steps: &mut Steps<World>) {
             world.device = Some(device);
             world.address = Some(address);
             world.shows_device_values = true;
+            let cell = |column: &str| table[0].iter().position(|header| header == column).map(|index| table[1][index].as_str());
+            // A real device knows when its run started as soon as it holds a record.
+            if cell("run started") == Some("unknown") && cell("records").is_some_and(|records| records != "0") {
+                return Ok(world.needing_fake("Records without a start time"));
+            }
             Ok(world)
         },
     );
@@ -199,6 +206,36 @@ fn status_shown(session: &str) -> Option<&str> {
     session.lines().find_map(|line| line.strip_prefix("Status: "))
 }
 
+/// Whether a session shows that the device holds records, when it shows either.
+fn records_shown(session: &str) -> Option<bool> {
+    let mut lines = session.lines().skip(1);
+    let first = lines.next()?;
+    if first.starts_with("recorded_at,") {
+        return Some(lines.next().is_some());
+    }
+    if first == "No records." {
+        return Some(false);
+    }
+    if first.contains('\t') && first.ends_with(" µSv/h") {
+        return Some(true);
+    }
+    session.lines().find_map(|line| line.strip_prefix("Records: ")).map(|records| records != "0")
+}
+
+/// Why the real device cannot show an example, when the state it is in differs from the state of the example's device.
+fn other_state(shown: &str, expected: &str) -> Option<String> {
+    if let (Some(real), Some(example)) = (status_shown(shown), status_shown(expected))
+        && real != example
+    {
+        return Some(format!("The real device is {real}, so it cannot show an example of a device that is {example}"));
+    }
+    match (records_shown(shown), records_shown(expected)) {
+        (Some(true), Some(false)) => Some("The real device holds records, so it cannot show an example of a device that shows none".to_owned()),
+        (Some(false), Some(true)) => Some("The real device shows no records, so it cannot show an example of a device that holds some".to_owned()),
+        _ => None,
+    }
+}
+
 /// What a session looks like once the values a device reports are set aside: every number, and every word that stands for one.
 fn shape(session: &str) -> String {
     let words = session
@@ -243,11 +280,9 @@ fn session_steps(steps: &mut Steps<World>) {
         assert!(!failed || session.stdout.is_empty(), "a failed command prints no result");
         let shown = format!("{command}\n{}", as_in_the_example(&world, &format!("{}{}", session.stderr, session.stdout))?);
         if hardware() && world.shows_device_values {
-            // A real device is either measuring or stopped, and only the examples for the state it is in can be reproduced.
-            if let (Some(real), Some(example)) = (status_shown(&shown), status_shown(&expected))
-                && real != example
-            {
-                return Err(skip(format!("The real device is {real}, so it cannot show an example of a device that is {example}")));
+            // A real device is in one state at a time, measuring or stopped, with records or without, and only the examples for that state can be reproduced.
+            if let Some(reason) = other_state(&shown, &expected) {
+                return Err(skip(reason));
             }
             // A real device reports its own values, so only the shape of what is shown is compared.
             if shape(&shown) == shape(&expected) {

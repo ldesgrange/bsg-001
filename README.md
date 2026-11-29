@@ -82,6 +82,8 @@ mise run specs-e2e-real
 ```
 
 Examples that only a fake can reproduce are reported as ignored, each with the reason.
+So are the examples of a device in another state than the real one: measuring or stopped, holding records or not.
+Run the oaths again once the device is in the other state, for example after a run has recorded for twenty minutes, to cover them.
 The rename examples do rename the device, and each is followed by a second rename that puts back the name the device advertised.
 
 Every clean run of the oaths rewrites `varar.lock.json`: it records a hash of each oath and the line of each of its examples.
