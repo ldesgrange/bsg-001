@@ -4,5 +4,5 @@
     "include": ["specs/**/*.md"],
     "exclude": []
   },
-  "steps": ["tests/oaths.rs"]
+  "steps": ["crates/cli/tests/oaths.rs", "crates/cli/tests/oaths/*.rs"]
 }

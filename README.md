@@ -13,7 +13,7 @@ mise run check
 
 The tool is written in Rust and executes the oaths in `specs/` with Varar.
 
-The layers are crates of one Cargo workspace: `crates/domain`, `crates/application`, and the adapters with the command line at the root.
+The layers are crates of one Cargo workspace: `crates/domain`, `crates/application`, and `crates/cli`, the command line with the Bluetooth adapters it uses.
 The compiler keeps each layer to the dependencies its manifest declares, and `mise run architecture` checks those dependencies against the allow list in each crate's `deny.toml`: the domain depends on nothing, and the application on the domain only.
 Both crates are `#![no_std]`, so they cannot reach the clock, threads, files or the network through the standard library either.
 Formatting uses a 180-column target, and dependency auditing (known vulnerabilities, licences and sources, configured in `deny.toml`) runs at pre-push or with `mise run audit`.
@@ -52,7 +52,7 @@ It needs no hardware.
 After `mise run specs-e2e`, `mise run specs-report` writes the manual with the results of that run as a site in `target/specs-report/`.
 Each example is framed in green when it passed and in red when it failed, and hovering a failed value shows the actual one.
 The sentences of an example are coloured by its kind: e2e when it runs the `bsg-001` command, core when it checks the code directly.
-A step binding is e2e when it is registered with `e2e_sensor` in `tests/oaths/`.
+A step binding is e2e when it is registered with `e2e_sensor` in `crates/cli/tests/oaths/`.
 Each push to `main` publishes that site, with the results of its CI run, at <https://ldesgrange.github.io/bsg-001/>.
 
 To run the oaths against a real BSG-001 nearby, with the real Bluetooth adapters:

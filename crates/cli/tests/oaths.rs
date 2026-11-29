@@ -94,9 +94,11 @@ fn hardware_trials(root: &Path) -> Vec<Trial> {
 }
 
 fn main() {
-    let repository_root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    // The oaths, their configuration and their baselines are at the root of the repository, two levels above this crate.
+    let repository_root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).expect("the crate is in crates/ of the repository");
     if let Some(out) = std::env::var_os("BSG001_SPECS_REPORT") {
-        return specs_report(repository_root, Path::new(&out));
+        // A relative path is from the repository root, not from this crate, where cargo runs the tests.
+        return specs_report(repository_root, &repository_root.join(out));
     }
     if hardware() {
         libtest_mimic::run(&Arguments::from_args(), hardware_trials(repository_root)).exit();
