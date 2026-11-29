@@ -36,7 +36,7 @@ mod report;
 
 use fakes::{FakeConnector, FakeDevice, FakeScanner, FixedClock};
 use libtest_mimic::{Arguments, Completion, Failed, Trial};
-use tokio::runtime::Runtime;
+use tokio::runtime::Builder;
 use varar::{HandlerError, IntoSensor, Registry, Steps};
 use varar_core::reference::{OathWorkspace, build_workspace};
 use varar_runner::{example_names, find_oaths, plan_oath};
@@ -126,8 +126,9 @@ impl std::io::Write for ClosedPipe {
     }
 }
 
+/// Run a future to completion on the current thread: an example needs no worker threads of its own, and the examples already run in parallel.
 fn block_on<T>(future: impl Future<Output = T>) -> T {
-    Runtime::new().expect("the test runtime starts").block_on(future)
+    Builder::new_current_thread().enable_all().build().expect("the test runtime starts").block_on(future)
 }
 
 /// Read a command line such as `BSG_001_ADDRESS=AA:BB:CC:DD:EE:FF bsg-001 read`, as a shell would.
