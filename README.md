@@ -64,16 +64,22 @@ mise run specs-e2e-real
 Examples that only a fake can reproduce are reported as ignored, each with the reason.
 The rename examples do rename the device, and each is followed by a second rename that puts back the name the device advertised.
 
-When an executable oath or its bindings change, refresh the lockfile explicitly:
+Every clean run of the oaths rewrites `varar.lock.json`: it records a hash of each oath and the line of each of its examples.
+Any change to an oath, even to its prose, changes the lockfile, so commit the lockfile with the oath:
+
+```bash
+mise run specs-e2e
+git diff -- varar.lock.json
+```
+
+A run fails with drift, and leaves the lockfile as it was, when a paragraph that was an example no longer matches any step.
+Fix the step so it matches again; only if the paragraph is meant to become prose, accept the drift and review what it changed:
 
 ```bash
 VARAR_UPDATE=1 mise run specs-e2e
 git diff -- varar.lock.json
 mise run specs-e2e
 ```
-
-Review the lockfile diff before committing it with the oath and binding changes.
-Prose-only specification changes do not normally require a lockfile update.
 
 
 BSG-001 devices advertise a name beginning with `BLE_Gamma`.
