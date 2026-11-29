@@ -25,6 +25,17 @@ Each line shows the address, the advertised name, and the signal strength in dBm
 The address is what the other commands take to select the device.
 Each device has its own address, which never changes, so it can be kept and used again.
 
+## Seeing devices as they arrive
+
+These Bluetooth devices are advertising nearby:
+
+| address | name | RSSI |
+| --- | --- | --- |
+| AA:BB:CC:DD:EE:01 | BLE_Gamma:1234 | -55 |
+
+The device is printed and flushed before the scan ends, and a repeated advertisement does not print it again.
+You can stop the scan with Ctrl-C once you have the information you need.
+
 ## When no device is found
 
 No Bluetooth device is advertising nearby.

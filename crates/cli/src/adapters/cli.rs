@@ -12,7 +12,7 @@ use bsg_001_application::read::read;
 use bsg_001_application::records::records;
 use bsg_001_application::run::{start, stop};
 use bsg_001_application::set_name::set_name;
-use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, DiscoveryError, discover_devices, on_device};
+use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, DiscoveryError, discover_devices, discover_each, on_device};
 use bsg_001_domain::logging::{ClockTime, LoggingDuration, LoggingState, RecordTime, Run};
 use bsg_001_domain::reading::{Pulses, Reading};
 use bsg_001_domain::{DeviceAddress, DeviceInfo, DeviceLabel, DeviceValidationError};
@@ -222,6 +222,56 @@ pub async fn run(
     stderr: &mut impl std::io::Write,
     progress: &mut impl Progress,
 ) -> Outcome {
+    let mut output = Vec::new();
+    let mut outcome = run_with_output(cli, scanner, connector, clock, &mut output, stderr, progress).await;
+    if !output.is_empty() {
+        outcome.stdout = String::from_utf8(output).expect("discovery output is UTF-8");
+    }
+    outcome
+}
+
+/// Run a command, writing discovery results as they arrive.
+pub async fn run_with_output(
+    cli: Cli,
+    scanner: &impl DeviceScanner,
+    connector: &impl DeviceConnector,
+    clock: &impl Clock,
+    stdout: &mut impl std::io::Write,
+    stderr: &mut impl std::io::Write,
+    progress: &mut impl Progress,
+) -> Outcome {
+    if let Command::Discover { scan_duration } = &cli.command {
+        let mut found = false;
+        let mut write_error = None;
+        let result = discover_each(scanner, *scan_duration, &mut |device| {
+            found = true;
+            if write_error.is_none() {
+                write_error = write_result(stdout, &format!("{}\n", format_device(&device))).err();
+            }
+        })
+        .await;
+        if let Some(error) = write_error {
+            let _ = writeln!(stderr, "Error: {error}");
+            return Outcome {
+                stdout: String::new(),
+                success: false,
+            };
+        }
+        if let Err(error) = result {
+            let _ = writeln!(stderr, "Error: {error}");
+            return Outcome {
+                stdout: String::new(),
+                success: false,
+            };
+        }
+        if !found {
+            let _ = writeln!(stderr, "No BSG-001 devices found.");
+        }
+        return Outcome {
+            stdout: String::new(),
+            success: true,
+        };
+    }
     let mut warn = |warning: String| {
         let _ = writeln!(stderr, "Warning: {warning}");
     };

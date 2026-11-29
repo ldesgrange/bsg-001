@@ -33,9 +33,24 @@ impl Error for DiscoveryError {
 }
 
 pub async fn discover_devices(scanner: &impl DeviceScanner, scan_duration: Duration) -> Result<Vec<DeviceInfo>, DiscoveryError> {
+    let mut devices = Vec::new();
+    discover_each(scanner, scan_duration, &mut |device| devices.push(device)).await?;
+    Ok(devices)
+}
+
+/// Report each matching device as soon as it is seen.
+pub async fn discover_each(scanner: &impl DeviceScanner, scan_duration: Duration, report: &mut impl FnMut(DeviceInfo)) -> Result<(), DiscoveryError> {
     if scan_duration.is_zero() {
         return Err(DiscoveryError::InvalidScanDuration);
     }
-    let devices = scanner.discover(scan_duration).await.map_err(DiscoveryError::Scan)?;
-    Ok(devices.into_iter().filter(DeviceInfo::is_bsg_001).collect())
+    let mut seen = Vec::new();
+    scanner
+        .discover(scan_duration, &mut |device| {
+            if device.is_bsg_001() && !seen.contains(&device.address) {
+                seen.push(device.address.clone());
+                report(device);
+            }
+        })
+        .await
+        .map_err(DiscoveryError::Scan)
 }

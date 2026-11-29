@@ -14,7 +14,7 @@ use bsg_001_domain::{DeviceAddress, DeviceInfo};
 pub type PortError = Box<dyn Error + Send + Sync>;
 
 pub trait DeviceScanner {
-    fn discover(&self, scan_duration: Duration) -> impl Future<Output = Result<Vec<DeviceInfo>, PortError>>;
+    fn discover(&self, scan_duration: Duration, report: &mut impl FnMut(DeviceInfo)) -> impl Future<Output = Result<(), PortError>>;
 }
 
 /// A connection to one device, over which frames are exchanged.

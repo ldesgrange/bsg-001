@@ -27,6 +27,13 @@ fn returns_only_devices_identified_as_bsg_001() {
 }
 
 #[test]
+fn reports_a_device_when_a_later_advertisement_gives_its_name() {
+    let scanner = FakeScanner::seeing(vec![device(None), device(Some("BLE_Gamma:1234")), device(Some("BLE_Gamma:1234"))]);
+    let result = Runtime::new().unwrap().block_on(discover_devices(&scanner, Duration::from_millis(100))).unwrap();
+    assert_eq!(result, vec![device(Some("BLE_Gamma:1234"))]);
+}
+
+#[test]
 fn rejects_a_zero_scan_duration() {
     let scanner = FakeScanner::seeing(vec![]);
 

@@ -71,10 +71,13 @@ impl FakeScanner {
 }
 
 impl DeviceScanner for FakeScanner {
-    async fn discover(&self, scan_duration: Duration) -> Result<Vec<DeviceInfo>, PortError> {
+    async fn discover(&self, scan_duration: Duration, report: &mut impl FnMut(DeviceInfo)) -> Result<(), PortError> {
         self.calls.set(self.calls.get() + 1);
         self.scan_duration.set(Some(scan_duration));
-        Ok(self.devices.clone())
+        for device in &self.devices {
+            report(device.clone());
+        }
+        Ok(())
     }
 }
 

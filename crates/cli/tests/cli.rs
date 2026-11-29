@@ -3,7 +3,8 @@ mod fakes;
 
 use std::time::Duration;
 
-use bsg_001::adapters::cli::{Cli, Command, NoProgress, Printed, format_device, format_progress, refusal, render_discovery, run, write_result};
+use bsg_001::adapters::cli::{Cli, Command, NoProgress, Printed, format_device, format_progress, refusal, render_discovery, run, run_with_output, write_result};
+use bsg_001_application::{DeviceScanner, PortError};
 use bsg_001_domain::{DeviceAddress, DeviceInfo, DeviceName, Rssi};
 use clap::Parser;
 use fakes::{FakeConnector, FakeDevice, FakeScanner, FixedClock};
@@ -40,6 +41,34 @@ fn reports_when_no_bsg_001_devices_are_found() {
         Runtime::new().unwrap().block_on(render_discovery(&scanner, Duration::from_secs(2))).unwrap(),
         Printed::Notice("No BSG-001 devices found.".to_owned())
     );
+}
+
+struct FailingScanner;
+
+impl DeviceScanner for FailingScanner {
+    #[allow(clippy::unused_async_trait_impl, reason = "the fake fails immediately")]
+    async fn discover(&self, _: Duration, report: &mut impl FnMut(DeviceInfo)) -> Result<(), PortError> {
+        report(device(Some("BLE_Gamma:1234"), Some(-55)));
+        Err(std::io::Error::other("scan failed").into())
+    }
+}
+
+#[test]
+fn reports_scan_failure_after_a_device_was_printed() {
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let outcome = Runtime::new().unwrap().block_on(run_with_output(
+        Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
+        &FailingScanner,
+        &FakeConnector { device: None, connected_at: None },
+        &FixedClock::showing("2026-01-02 03:04:05"),
+        &mut stdout,
+        &mut stderr,
+        &mut NoProgress,
+    ));
+    assert!(!outcome.success);
+    assert_eq!(stdout, b"randomized-address\tBLE_Gamma:1234\t-55 dBm\n");
+    assert_eq!(stderr, b"Error: scan failed\n");
 }
 
 #[test]

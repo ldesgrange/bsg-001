@@ -8,8 +8,57 @@ use bsg_001_domain::DeviceLabel;
 use bsg_001_domain::protocol::Opcode;
 use varar::{HandlerError, Steps};
 
+use std::cell::{Cell, RefCell};
+use std::io::{self, Write};
+use std::rc::Rc;
+use std::time::Duration;
+
+use bsg_001::adapters::cli::{Cli, NoProgress, run_with_output};
+use bsg_001_application::{DeviceScanner, PortError};
+use bsg_001_domain::DeviceInfo;
+use clap::Parser;
+
 use crate::fakes::FakeDevice;
-use crate::world::{Attempt, NAME_PREFIX, PROMPT, World, e2e_sensor, frames, from_control_pictures, hardware, real_device, run_tool, skip};
+use crate::fakes::{FakeConnector, FixedClock};
+use crate::world::{Attempt, NAME_PREFIX, PROMPT, World, block_on, e2e_sensor, frames, from_control_pictures, hardware, real_device, run_tool, skip};
+
+#[derive(Clone, Default)]
+struct LiveOutput {
+    bytes: Rc<RefCell<Vec<u8>>>,
+    flushed: Rc<Cell<bool>>,
+}
+
+impl Write for LiveOutput {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.bytes.borrow_mut().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.flushed.set(true);
+        Ok(())
+    }
+}
+
+struct LiveScanner {
+    device: DeviceInfo,
+    output: LiveOutput,
+}
+
+impl DeviceScanner for LiveScanner {
+    #[allow(clippy::unused_async_trait_impl, reason = "the controlled fake reports immediately")]
+    async fn discover(&self, _duration: Duration, report: &mut impl FnMut(DeviceInfo)) -> Result<(), PortError> {
+        report(self.device.clone());
+        assert_eq!(
+            &*self.output.bytes.borrow(),
+            b"AA:BB:CC:DD:EE:01\tBLE_Gamma:1234\t-55 dBm\n",
+            "the line is available while the scan is running"
+        );
+        assert!(self.output.flushed.get(), "the line is flushed while the scan is running");
+        report(self.device.clone());
+        Ok(())
+    }
+}
 
 pub(crate) fn steps(steps: &mut Steps<World>) {
     nearby_steps(steps);
@@ -261,6 +310,35 @@ fn shape(session: &str) -> String {
 
 /// What the tool shows in a terminal, and what it writes to the device.
 fn session_steps(steps: &mut Steps<World>) {
+    e2e_sensor(
+        steps,
+        "The device is printed and flushed before the scan ends, and a repeated advertisement does not print it again.",
+        |world: World| {
+            if hardware() {
+                return Err(skip("The timing and repeated advertisements require fake Bluetooth surroundings".to_owned()));
+            }
+            let mut output = LiveOutput::default();
+            let scanner = LiveScanner {
+                device: world.nearby[0].clone(),
+                output: output.clone(),
+            };
+            let cli = Cli::try_parse_from(["bsg-001", "discover"]).unwrap();
+            let mut stderr = Vec::new();
+            let connector = FakeConnector { device: None, connected_at: None };
+            let outcome = block_on(run_with_output(
+                cli,
+                &scanner,
+                &connector,
+                &FixedClock::showing("2026-01-02 03:04:05"),
+                &mut output,
+                &mut stderr,
+                &mut NoProgress,
+            ));
+            assert!(outcome.success);
+            assert_eq!(&*output.bytes.borrow(), b"AA:BB:CC:DD:EE:01\tBLE_Gamma:1234\t-55 dBm\n");
+            Ok(())
+        },
+    );
     e2e_sensor(steps, "Here is the terminal session:", |world: World, expected: String| {
         let command = expected.lines().next().unwrap_or_default();
         let arguments = command
