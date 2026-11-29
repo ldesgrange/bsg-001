@@ -28,6 +28,15 @@ pub(crate) fn steps(steps: &mut Steps<World>) {
         commands.sort();
         Ok(commands.join(", "))
     });
+    steps.sensor(
+        "Running `bsg-001 --version` prints {string} followed by the version it was built from.",
+        |_world: World, _expected: String| {
+            let printed = Cli::try_parse_from(["bsg-001", "--version"]).err().map_or_default(|stop| stop.to_string());
+            // The name is all that is left once the version of the build is taken off, so the oath holds whatever the version is.
+            let suffix = format!(" {}", env!("CARGO_PKG_VERSION"));
+            Ok(printed.trim_end().strip_suffix(&suffix).unwrap_or(&printed).to_owned())
+        },
+    );
     steps.sensor("For each battery sensor value, the tool shows the percentage in this table.", |_world: World, row: Row| {
         let sensor = row["battery sensor"].parse().map_err(|_| HandlerError::new("A battery sensor value is a number."))?;
         Ok(row_with("percentage", BatteryLevel::from_sensor(sensor).to_string()))

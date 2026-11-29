@@ -10,6 +10,11 @@ Running `bsg-001 --help` lists the commands "discover, logging, read, records, s
 
 Each command has its own page: [discover](discovery.md), [read](reading.md), [logging](logging.md), [records](records.md), [start and stop](run.md) and [set-name](set-name.md).
 
+## Showing the version
+
+Asking for the version does not contact a device either.
+Running `bsg-001 --version` prints "bsg-001" followed by the version it was built from.
+
 ## Choosing the device
 
 Every command except `discover` talks to one device, chosen by its address.

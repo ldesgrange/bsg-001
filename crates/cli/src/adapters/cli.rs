@@ -18,7 +18,7 @@ use bsg_001_domain::reading::{Pulses, Reading};
 use bsg_001_domain::{DeviceAddress, DeviceInfo, DeviceLabel, DeviceValidationError};
 
 #[derive(Parser)]
-#[command(name = "bsg-001", about = "Tools for the FTLab Wireless Smart Geiger BSG-001.")]
+#[command(name = "bsg-001", version, about = "Tools for the FTLab Wireless Smart Geiger BSG-001.")]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Command,

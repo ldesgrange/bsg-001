@@ -2,43 +2,47 @@
   "version": 2,
   "oaths": {
     "specs/command.md": {
-      "sourceHash": "fnv1a:f5b8f26d",
+      "sourceHash": "fnv1a:b61453a9",
       "examples": [
         {
           "name": "Asking for help does not contact a device. Running `bsg-001 --help` lists the commands \"discover, logging, read, records, set-name, start, stop\"",
           "line": 8
         },
         {
-          "name": "A device at address \"AA:BB:CC:DD:EE:FF\" stores the name it is sent. Here is the terminal session:",
-          "line": 21
+          "name": "Asking for the version does not contact a device either. Running `bsg-001 --version` prints \"bsg-001\" followed by the version it was built from",
+          "line": 15
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" stores the name it is sent. Here is the terminal session:",
-          "line": 36
+          "line": 26
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" stores the name it is sent. Here is the terminal session:",
-          "line": 50
+          "line": 41
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" stores the name it is sent. Here is the terminal session:",
-          "line": 64
+          "line": 55
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" stores the name it is sent. Here is the terminal session:",
-          "line": 74
+          "line": 69
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" stores the name it is sent. Here is the terminal session:",
-          "line": 85
+          "line": 79
+        },
+        {
+          "name": "A device at address \"AA:BB:CC:DD:EE:FF\" stores the name it is sent. Here is the terminal session:",
+          "line": 90
         },
         {
           "name": "Nothing is written to the device",
-          "line": 93
+          "line": 98
         },
         {
           "name": "A result written to a program that has stopped reading is dropped without an error",
-          "line": 108
+          "line": 113
         }
       ]
     },
