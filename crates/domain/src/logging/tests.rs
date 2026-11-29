@@ -1,5 +1,7 @@
-use bsg_001_domain::logging::{ClockTime, Download, LoggingDuration, LoggingState};
-use bsg_001_domain::protocol::ProtocolError;
+use crate::logging::{ClockTime, Download, LoggingDuration, LoggingState};
+use crate::protocol::ProtocolError;
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
 
 /// A logging state of a ten-day run started at this clock time, recording every `interval` minutes.
 fn state(started: [u8; 6], interval: u8) -> LoggingState {

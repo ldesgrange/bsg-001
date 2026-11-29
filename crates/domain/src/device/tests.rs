@@ -1,4 +1,7 @@
-use bsg_001_domain::{DeviceAddress, DeviceInfo, DeviceLabel, DeviceName, DeviceValidationError, Rssi};
+use crate::{DeviceAddress, DeviceInfo, DeviceLabel, DeviceName, DeviceValidationError, Rssi};
+use alloc::borrow::ToOwned;
+use alloc::format;
+use alloc::string::ToString;
 
 #[test]
 fn rejects_empty_device_address() {

@@ -150,3 +150,6 @@ impl DeviceInfo {
         self.name.as_ref().is_some_and(DeviceName::identifies_bsg_001)
     }
 }
+
+#[cfg(test)]
+mod tests;

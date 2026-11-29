@@ -129,3 +129,6 @@ pub fn decode_number(content: &[u8]) -> Result<u16, ProtocolError> {
         _ => Err(ProtocolError::TruncatedNumber),
     }
 }
+
+#[cfg(test)]
+mod tests;

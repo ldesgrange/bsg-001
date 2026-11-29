@@ -1,4 +1,6 @@
-use bsg_001_domain::protocol::{Opcode, ProtocolError, command_frame, decode_number, decode_text, encode_text, reply_content};
+use crate::protocol::{Opcode, ProtocolError, command_frame, decode_number, decode_text, encode_text, reply_content};
+use alloc::borrow::ToOwned;
+use alloc::vec;
 
 #[test]
 fn each_operation_has_its_opcode() {

@@ -1,5 +1,7 @@
-use bsg_001_domain::protocol::ProtocolError;
-use bsg_001_domain::reading::{BatteryLevel, DoseRate, MeasuringStatus, Pulses, Reading};
+use crate::protocol::ProtocolError;
+use crate::reading::{BatteryLevel, DoseRate, MeasuringStatus, Pulses, Reading};
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// The content of a reading reply: status, measuring time, then the average, the last-minute units and the battery sensor.
 fn content(status: u8, units: u16, battery: u16) -> Vec<u8> {

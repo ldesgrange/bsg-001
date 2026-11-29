@@ -102,8 +102,7 @@ pub struct Pulses(u16);
 
 impl Pulses {
     /// The pulses in a last-minute value, rounded to the nearest: the device sends five units per pulse, and now and then one unit less.
-    #[must_use]
-    pub fn from_units(units: u16) -> Self {
+    fn from_units(units: u16) -> Self {
         Self(units / 5 + u16::from(units % 5 >= 3))
     }
 
@@ -177,3 +176,6 @@ impl Reading {
         BatteryLevel::from_sensor(self.battery_sensor)
     }
 }
+
+#[cfg(test)]
+mod tests;
