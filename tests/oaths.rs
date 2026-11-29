@@ -167,7 +167,7 @@ fn real_device() -> Result<&'static (String, String), HandlerError> {
     }
     let devices = block_on(discover_devices(&BtleplugDeviceScanner, Duration::from_secs(20))).map_err(|error| HandlerError::new(error.to_string()))?;
     let device = devices.first().ok_or_else(|| HandlerError::new("No BSG-001 was discovered nearby."))?;
-    Ok(DEVICE.get_or_init(|| (device.address.to_string(), device.name.as_ref().map(ToString::to_string).unwrap_or_default())))
+    Ok(DEVICE.get_or_init(|| (device.address.to_string(), device.name.as_ref().map_or_else(String::new, ToString::to_string))))
 }
 
 /// Run the tool against the real device, which stands in for the device of the example.
@@ -324,6 +324,7 @@ fn row_with(column: &str, value: impl Into<String>) -> Row {
     BTreeMap::from([(column.to_owned(), value.into())])
 }
 
+#[allow(clippy::too_many_lines, reason = "a list of independent steps, as long as the oaths need")]
 fn tool_steps(steps: &mut Steps<World>) {
     steps.stimulus("These Bluetooth devices are advertising nearby:", |mut world: World, table: Vec<Vec<String>>| {
         if hardware() {
@@ -603,6 +604,7 @@ fn tool_steps(steps: &mut Steps<World>) {
 }
 
 /// An example that failed because the operation did.
+#[allow(clippy::needless_pass_by_value, reason = "`map_err` passes the error by value")]
 fn failed(error: OperationError) -> HandlerError {
     HandlerError::new(error.to_string())
 }
@@ -612,6 +614,7 @@ fn opcode(hex: &str) -> Opcode {
     u8::from_str_radix(hex, 16).ok().and_then(Opcode::from_byte).expect("the opcode of an operation")
 }
 
+#[allow(clippy::too_many_lines, reason = "a list of independent steps, as long as the oaths need")]
 fn protocol_steps(steps: &mut Steps<World>) {
     steps.sensor("The tool builds the frame for an opcode and a payload as shown.", |_world: World, row: Row| {
         let opcode = opcode(&row["opcode"]);
@@ -743,7 +746,7 @@ fn protocol_steps(steps: &mut Steps<World>) {
             ["stop"] => block_on(stop(&mut device)).map_err(failed)?,
             ["records"] => block_on(records(&mut device, &mut |_, _| {})).map(drop).map_err(failed)?,
             _ => return Err(HandlerError::new(format!("No binding for the operation {}.", row["operation"]))),
-        };
+        }
         Ok(row_with("frames", frames(&device)))
     });
 }

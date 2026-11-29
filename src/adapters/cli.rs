@@ -45,7 +45,7 @@ pub enum Command {
     Records {
         #[command(flatten)]
         device: DeviceArgs,
-        /// How to print the records: text or csv; taken from the BSG_001_FORMAT environment variable when not given, else text.
+        /// How to print the records: text or csv; taken from the `BSG_001_FORMAT` environment variable when not given, else text.
         #[arg(long)]
         format: Option<String>,
     },
@@ -76,7 +76,7 @@ pub enum Command {
 /// Which device a command operates.
 #[derive(Args)]
 pub struct DeviceArgs {
-    /// The address of the device; taken from the BSG_001_ADDRESS environment variable when not given.
+    /// The address of the device; taken from the `BSG_001_ADDRESS` environment variable when not given.
     #[arg(long)]
     pub address: Option<String>,
 }
@@ -130,6 +130,7 @@ fn given(device: DeviceArgs) -> Result<DeviceAddress, String> {
 /// Why an address was refused, as the tool says it.
 ///
 /// macOS hides the address of a device, so there zeros are what a user is most likely to have been shown.
+#[must_use]
 pub fn refusal(error: &DeviceValidationError, on_macos: bool) -> String {
     match error {
         DeviceValidationError::ZeroAddress(_) if on_macos => format!("{error} On macOS the tool cannot tell devices apart yet."),
@@ -180,6 +181,7 @@ impl Progress for TerminalProgress {
 const PROGRESS_WIDTH: usize = 30;
 
 /// A progress bar such as `[###############               ] 720 of 1440 records`.
+#[must_use]
 pub fn format_progress(done: u16, total: u16) -> String {
     let filled = usize::from(done) * PROGRESS_WIDTH / usize::from(total.max(1));
     format!("[{:<PROGRESS_WIDTH$}] {done} of {total} records", "#".repeat(filled.min(PROGRESS_WIDTH)))
@@ -297,6 +299,7 @@ async fn execute(
 }
 
 /// What a run that has just started is doing, from the logging state the device reports.
+#[must_use]
 pub fn format_started(state: &LoggingState) -> String {
     if state.duration == LoggingDuration::OFF {
         return "Started measuring without recording.".to_owned();
@@ -314,6 +317,7 @@ fn utc(time: Option<ClockTime>) -> String {
     time.map_or_else(|| "unknown".to_owned(), |time| format!("{time} UTC"))
 }
 
+#[must_use]
 pub fn format_logging_state(state: &LoggingState) -> String {
     format!(
         "Logging duration: {}\nRun started: {}\nRecord interval: {} minutes\nRecords: {}",
@@ -325,6 +329,7 @@ pub fn format_logging_state(state: &LoggingState) -> String {
 }
 
 /// The records of a run, in the format asked for.
+#[must_use]
 pub fn format_records(run: &Run, format: RecordsFormat) -> Printed {
     match format {
         RecordsFormat::Text => {
@@ -355,6 +360,7 @@ pub fn format_records(run: &Run, format: RecordsFormat) -> Printed {
     }
 }
 
+#[must_use]
 pub fn format_reading(reading: &Reading) -> String {
     // A stopped device reports the dose rates it held when it stopped; they are not shown, so they cannot pass for current ones.
     if !reading.is_measuring() {
@@ -372,11 +378,13 @@ pub fn format_reading(reading: &Reading) -> String {
 }
 
 /// A number of pulses in brackets, such as `(1 pulse)`.
+#[must_use]
 pub fn format_pulses(pulses: Pulses) -> String {
     format!("({pulses})")
 }
 
 /// Show control characters as backslash escapes so a name stays on one line.
+#[must_use]
 pub fn escape_name(name: &str) -> String {
     let mut escaped = String::with_capacity(name.len());
     for character in name.chars() {
@@ -394,9 +402,10 @@ pub fn escape_name(name: &str) -> String {
     escaped
 }
 
+#[must_use]
 pub fn format_device(device: &DeviceInfo) -> String {
     let name = device.name.as_ref().map_or_else(|| "<unnamed>".to_owned(), |name| escape_name(&name.to_string()));
-    let rssi = device.rssi.map(|value| format!("{value} dBm")).unwrap_or_else(|| "RSSI unavailable".to_owned());
+    let rssi = device.rssi.map_or_else(|| "RSSI unavailable".to_owned(), |value| format!("{value} dBm"));
     format!("{}\t{name}\t{rssi}", device.address)
 }
 
