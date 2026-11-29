@@ -42,6 +42,10 @@ run = [
     "cargo deny --locked --manifest-path crates/application/Cargo.toml --config crates/application/deny.toml check bans",
 ]
 
+[tasks.build]
+description = "Build the command line for release, as target/release/bsg-001"
+run = "cargo build --locked --release --package bsg-001"
+
 [tasks.tests]
 description = "Run the unit and integration tests that need no Bluetooth hardware; the executable specifications run with specs-e2e"
 run = "cargo test --locked"

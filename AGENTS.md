@@ -43,6 +43,7 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
   Varar oaths run against fake Bluetooth devices by default.
   `mise run specs-e2e` runs every oath against the fakes and needs no hardware, so it can run in CI.
   CI runs the tasks of `mise run check` one by one, then `mise run audit` and `mise run secrets`, on every push, whatever the branch.
+  Pushing a `v*` tag that matches `version` in the root `Cargo.toml` publishes a GitHub release of the Linux x86_64 binary (`.github/workflows/release.yml`); `mise run build` builds the same binary locally.
   `mise run specs-e2e-real` is an explicit hardware opt-in: it runs the oaths a real BSG-001 nearby can reproduce, using the real Bluetooth adapters.
   Bindings must skip the examples a real device cannot reproduce, and an example that changes a real device must put its state back afterwards.
 
