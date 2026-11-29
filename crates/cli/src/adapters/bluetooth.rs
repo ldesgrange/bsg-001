@@ -83,6 +83,15 @@ pub(crate) struct Sighting {
 /// Scan for up to `duration` and return only the peripherals that advertised during the scan.
 /// The scan ends early once `stop_when` accepts a peripheral.
 pub(crate) async fn scan(adapter: &Adapter, duration: Duration, mut stop_when: impl FnMut(&Peripheral) -> bool) -> Result<Vec<Sighting>, PortError> {
+    scan_reporting(adapter, duration, &mut stop_when, &mut |_| {}).await
+}
+
+async fn scan_reporting(
+    adapter: &Adapter,
+    duration: Duration,
+    stop_when: &mut impl FnMut(&Peripheral) -> bool,
+    report: &mut impl FnMut(&Sighting),
+) -> Result<Vec<Sighting>, PortError> {
     // On Linux the events begin with every peripheral the stack remembers, whether or not it is still there.
     let remembered = adapter.peripherals().await?.iter().map(Peripheral::id).collect::<Vec<_>>();
     let mut sightings = LiveSightings::remembering(remembered);
@@ -98,7 +107,7 @@ pub(crate) async fn scan(adapter: &Adapter, duration: Duration, mut stop_when: i
                 () = &mut deadline => break,
                 event = events.next() => match event {
                     Some(event) => {
-                        let (id, report) = match event {
+                        let (id, event_report) = match event {
                             CentralEvent::DeviceDiscovered(id) => (id, Report::Found),
                             CentralEvent::DeviceUpdated(id)
                             | CentralEvent::RssiUpdate { id, .. }
@@ -107,7 +116,8 @@ pub(crate) async fn scan(adapter: &Adapter, duration: Duration, mut stop_when: i
                             // The advertised services are reported for remembered peripherals too, so they show nothing.
                             _ => continue,
                         };
-                        if !sightings.report(&id, report) {
+                        // Only the first advertisement of a peripheral matters: looking it up again for each one would slow the scan down.
+                        if !sightings.report(&id, event_report) {
                             continue;
                         }
                         // A device can leave range between the event and this lookup; it is then left out.
@@ -115,7 +125,10 @@ pub(crate) async fn scan(adapter: &Adapter, duration: Duration, mut stop_when: i
                             continue;
                         };
                         let stop = stop_when(&peripheral);
-                        peripherals.push(peripheral);
+                        let properties = peripheral.properties().await.ok().flatten();
+                        let sighting = Sighting { peripheral, properties };
+                        report(&sighting);
+                        peripherals.push(sighting);
                         if stop {
                             break;
                         }
@@ -127,33 +140,26 @@ pub(crate) async fn scan(adapter: &Adapter, duration: Duration, mut stop_when: i
         Ok::<_, PortError>(())
     }
     .await;
-    // Properties are read before the scan stops, because the signal strength is forgotten once it has.
-    let mut sightings = Vec::new();
-    for peripheral in peripherals {
-        // A device that left range since it advertised no longer has properties.
-        let properties = peripheral.properties().await.ok().flatten();
-        sightings.push(Sighting { peripheral, properties });
-    }
     let stop_result = adapter.stop_scan().await;
 
     collected?;
     stop_result?;
-    Ok(sightings)
+    Ok(peripherals)
 }
 
 impl DeviceScanner for BtleplugDeviceScanner {
-    async fn discover(&self, scan_duration: Duration) -> Result<Vec<DeviceInfo>, PortError> {
+    async fn discover(&self, scan_duration: Duration, report: &mut impl FnMut(DeviceInfo)) -> Result<(), PortError> {
         let adapter = first_adapter().await?;
-        let mut devices = Vec::new();
-        for sighting in scan(&adapter, scan_duration, |_| false).await? {
+        scan_reporting(&adapter, scan_duration, &mut |_| false, &mut |sighting| {
             // A device without properties left range after it advertised; it is left out.
             // A device without an address that can select it is left out too: macOS gives every device an address of zeros.
-            if let Some(properties) = sighting.properties
-                && let Ok(device) = device_info_from_advertisement(properties.address.to_string(), properties.local_name, properties.rssi)
+            if let Some(properties) = &sighting.properties
+                && let Ok(device) = device_info_from_advertisement(properties.address.to_string(), properties.local_name.clone(), properties.rssi)
             {
-                devices.push(device);
+                report(device);
             }
-        }
-        Ok(devices)
+        })
+        .await?;
+        Ok(())
     }
 }

@@ -17,7 +17,7 @@ pub mod run;
 mod session;
 pub mod set_name;
 
-pub use discover::{DiscoveryError, discover_devices};
+pub use discover::{DiscoveryError, discover_each_device};
 pub use error::OperationError;
 pub use ports::{Clock, DeviceConnector, DeviceScanner, DeviceTransport, PortError};
 pub use session::on_device;
