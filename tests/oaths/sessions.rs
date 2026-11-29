@@ -1,0 +1,283 @@
+//! The steps that share the world of an example: those that set up its surroundings, and those that run the tool against them.
+//!
+//! Varar gives each file of step definitions a world of its own, so every step that reads or changes the world is registered in this file.
+
+use bsg_001::adapters::bluetooth::device_info_from_advertisement;
+use bsg_001::adapters::cli::{escape_name, write_result};
+use bsg_001_domain::DeviceLabel;
+use bsg_001_domain::protocol::Opcode;
+use varar::{HandlerError, Steps};
+
+use crate::fakes::FakeDevice;
+use crate::world::{Attempt, NAME_PREFIX, PROMPT, World, e2e_sensor, frames, from_control_pictures, hardware, real_device, run_tool, skip};
+
+pub(crate) fn steps(steps: &mut Steps<World>) {
+    nearby_steps(steps);
+    device_steps(steps);
+    time_steps(steps);
+    records_steps(steps);
+    session_steps(steps);
+}
+
+fn is_ordinary_name(name: &str) -> bool {
+    name.strip_prefix(NAME_PREFIX).is_some_and(|label| DeviceLabel::new(label).is_ok())
+}
+
+/// What is advertising nearby.
+fn nearby_steps(steps: &mut Steps<World>) {
+    steps.stimulus("These Bluetooth devices are advertising nearby:", |mut world: World, table: Vec<Vec<String>>| {
+        if hardware() {
+            // A real device can stand in for the example only when a lone, ordinary BSG-001 is advertising.
+            return Ok(match &table[1..] {
+                [row] if is_ordinary_name(&row[1]) && row[2].parse::<i16>().is_ok() => World {
+                    address: Some(row[0].clone()),
+                    listed: Some([row[0].clone(), row[1].clone(), row[2].clone()]),
+                    ..world
+                },
+                _ => world.needing_fake("These surroundings"),
+            });
+        }
+        world.nearby = table
+            .iter()
+            .skip(1)
+            .filter_map(|row| {
+                let name = (!row[1].is_empty()).then(|| from_control_pictures(&row[1]));
+                let rssi = (!row[2].is_empty()).then(|| row[2].parse().expect("the oath RSSI is a number"));
+                // As the real scanner does, leave out a device whose address cannot select it.
+                device_info_from_advertisement(&row[0], name, rssi).ok()
+            })
+            .collect();
+        Ok(world)
+    });
+    steps.stimulus("No Bluetooth device is advertising nearby.", |mut world: World| {
+        world.nearby = Vec::new();
+        Ok(world.needing_fake("Empty surroundings"))
+    });
+}
+
+/// The device of the example, and how it answers.
+fn device_steps(steps: &mut Steps<World>) {
+    steps.stimulus("A device at address {string} stores the name it is sent.", |mut world: World, address: String| {
+        world.device = Some(FakeDevice::storing(&address));
+        world.address = Some(address);
+        Ok(world)
+    });
+    steps.stimulus(
+        "A device at address {string} keeps the name {string} whatever it is sent.",
+        |mut world: World, address: String, name: String| {
+            world.device = Some(FakeDevice::keeping(&address, &name));
+            world.address = Some(address);
+            Ok(world.needing_fake("A device that keeps its name"))
+        },
+    );
+    steps.stimulus(
+        "A device at address {string} reports this reading:",
+        |mut world: World, address: String, table: Vec<Vec<String>>| {
+            let device = FakeDevice::storing(&address).reporting_reading(&table[1]);
+            world.device = Some(device);
+            world.address = Some(address);
+            world.shows_device_values = true;
+            Ok(world)
+        },
+    );
+    steps.stimulus(
+        "A device at address {string} reports this logging state:",
+        |mut world: World, address: String, table: Vec<Vec<String>>| {
+            let device = FakeDevice::storing(&address).reporting_logging_state(&table[1]);
+            world.device = Some(device);
+            world.address = Some(address);
+            world.shows_device_values = true;
+            Ok(world)
+        },
+    );
+    steps.stimulus(
+        "A device at address {string} answers the logging state query with a reply that is too short.",
+        |mut world: World, address: String| {
+            let device = FakeDevice::storing(&address).answering(Opcode::QueryLoggingState, vec![0x21, 0x0b, 0x0a, 0x1a]);
+            world.device = Some(device);
+            world.address = Some(address);
+            Ok(world.needing_fake("A reply that is too short"))
+        },
+    );
+    steps.stimulus(
+        "A device at address {string} answers the reading query with a reply that is too short.",
+        |mut world: World, address: String| {
+            let device = FakeDevice::storing(&address).answering(Opcode::QueryReading, vec![0xa0, 0x0b, 0x01, 0x00]);
+            world.device = Some(device);
+            world.address = Some(address);
+            Ok(world.needing_fake("A reply that is too short"))
+        },
+    );
+    steps.stimulus("A device at address {string} is stopped.", |mut world: World, address: String| {
+        world.device = Some(FakeDevice::stopped(&address));
+        world.address = Some(address);
+        Ok(world.needing_fake("A run that is started or stopped"))
+    });
+    steps.stimulus("A device at address {string} is measuring.", |mut world: World, address: String| {
+        world.device = Some(FakeDevice::storing(&address));
+        world.address = Some(address);
+        Ok(world.needing_fake("A run that is started or stopped"))
+    });
+    steps.stimulus("The device does not start or stop when told to.", |mut world: World| {
+        world.device = world.device.map(FakeDevice::ignoring_start_and_stop);
+        Ok(world)
+    });
+}
+
+/// The time in UTC, and when the connection is made.
+fn time_steps(steps: &mut Steps<World>) {
+    steps.stimulus("It is {string} in UTC.", |mut world: World, time: String| {
+        world.clock = Some(time);
+        Ok(world)
+    });
+    steps.stimulus("The connection to the device is made at {string} in UTC.", |mut world: World, time: String| {
+        world.connected_at = Some(time);
+        Ok(world.needing_fake("A connection that takes a known time"))
+    });
+}
+
+/// The records the device holds, and what happens while they are downloaded.
+fn records_steps(steps: &mut Steps<World>) {
+    steps.stimulus("The device holds these records:", |mut world: World, table: Vec<Vec<String>>| {
+        let dose_rates: Vec<String> = table.iter().skip(1).map(|row| row[0].clone()).collect();
+        world.device = world.device.map(|device| device.holding_records(&dose_rates));
+        Ok(world)
+    });
+    steps.stimulus(
+        "While the tool downloads the records for the first time, the device writes a record of {string}.",
+        |mut world: World, dose_rate: String| {
+            world.device = world.device.map(|device| device.writing_a_record_during_the_download(&dose_rate));
+            Ok(world.needing_fake("A record written during the download"))
+        },
+    );
+    steps.stimulus("The device sends records that never match its checksum.", |mut world: World| {
+        world.device = world.device.map(FakeDevice::sending_wrong_records);
+        Ok(world.needing_fake("Records that do not match the checksum"))
+    });
+    steps.stimulus("While the tool downloads the records for the first time, the last packet is lost.", |mut world: World| {
+        world.device = world.device.map(|device| device.losing_the_last_packet_of(1));
+        Ok(world.needing_fake("A packet lost during the download"))
+    });
+    steps.stimulus("The last packet of every download is lost.", |mut world: World| {
+        world.device = world.device.map(|device| device.losing_the_last_packet_of(usize::MAX));
+        Ok(world.needing_fake("A packet lost during the download"))
+    });
+}
+
+/// Stands in for standard output once the program reading it has stopped.
+struct ClosedPipe;
+
+impl std::io::Write for ClosedPipe {
+    fn write(&mut self, _bytes: &[u8]) -> std::io::Result<usize> {
+        Err(std::io::ErrorKind::BrokenPipe.into())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Err(std::io::ErrorKind::BrokenPipe.into())
+    }
+}
+
+/// Show the real device under the address, name and signal strength the example gives its device.
+fn as_in_the_example(world: &World, output: &str) -> Result<String, HandlerError> {
+    let Some([address, name, rssi]) = world.listed.as_ref().filter(|_| hardware()) else {
+        return Ok(output.to_owned());
+    };
+    let (real_address, real_name) = real_device()?;
+    Ok(output
+        .replace(real_address, address)
+        .replace(&escape_name(real_name), name)
+        .split_inclusive('\n')
+        .map(|line| match line.trim_end_matches('\n').rsplit_once('\t') {
+            Some((start, _signal)) => format!("{start}\t{rssi} dBm\n"),
+            None => line.to_owned(),
+        })
+        .collect())
+}
+
+/// The status a session shows, when it shows one.
+fn status_shown(session: &str) -> Option<&str> {
+    session.lines().find_map(|line| line.strip_prefix("Status: "))
+}
+
+/// What a session looks like once the values a device reports are set aside: every number, and every word that stands for one.
+fn shape(session: &str) -> String {
+    let words = session
+        .replace("Run started: unknown", "Run started: 0-0-0 0:0:0")
+        .replace("Logging duration: off", "Logging duration: 0 days");
+    let mut shape = String::new();
+    for character in words.chars() {
+        match (character.is_ascii_digit(), shape.ends_with('#')) {
+            (true, true) => {}
+            (true, false) => shape.push('#'),
+            (false, _) => shape.push(character),
+        }
+    }
+    let shape = shape
+        .replace("# day\n", "# days\n")
+        .replace("(# pulse)", "(# pulses)")
+        .replace("# d #:#:#\t", "#-#-# #:#:#\t");
+    // A device holds any number of records, so the lines of a run of records count as one.
+    let mut lines: Vec<&str> = shape.lines().collect();
+    lines.dedup();
+    lines.join("\n")
+}
+
+/// What the tool shows in a terminal, and what it writes to the device.
+fn session_steps(steps: &mut Steps<World>) {
+    e2e_sensor(steps, "Here is the terminal session:", |world: World, expected: String| {
+        let command = expected.lines().next().unwrap_or_default();
+        let arguments = command
+            .strip_prefix(PROMPT)
+            .ok_or_else(|| HandlerError::new(format!("The session must start with {PROMPT}")))?;
+        let session = match run_tool(&world, &arguments.split_whitespace().collect::<Vec<_>>())? {
+            Attempt::Ran(session) => session,
+            Attempt::NotRun(reason) => return Err(skip(reason)),
+        };
+        world.last_session.replace(Some(session.clone()));
+        let failed = session.stderr.lines().next_back().is_some_and(|line| line.starts_with("Error:"));
+        assert_eq!(
+            !session.success, failed,
+            "a command fails exactly when it ends with an Error: line, but it printed {:?}",
+            session.stderr
+        );
+        assert!(!failed || session.stdout.is_empty(), "a failed command prints no result");
+        let shown = format!("{command}\n{}", as_in_the_example(&world, &format!("{}{}", session.stderr, session.stdout))?);
+        if hardware() && world.shows_device_values {
+            // A real device is either measuring or stopped, and only the examples for the state it is in can be reproduced.
+            if let (Some(real), Some(example)) = (status_shown(&shown), status_shown(&expected))
+                && real != example
+            {
+                return Err(skip(format!("The real device is {real}, so it cannot show an example of a device that is {example}")));
+            }
+            // A real device reports its own values, so only the shape of what is shown is compared.
+            if shape(&shown) == shape(&expected) {
+                return Ok(expected);
+            }
+        }
+        Ok(shown)
+    });
+    steps.sensor("Nothing is written to the device.", |world: World| {
+        if hardware() {
+            return Ok(()); // What a real device receives cannot be observed.
+        }
+        let device = world.device.expect("the example describes a device");
+        assert!(device.writes().is_empty(), "the device received {}", frames(&device));
+        Ok(())
+    });
+    steps.sensor("Nothing is printed on standard output.", |world: World| {
+        let session = world.last_session.borrow().clone().expect("the example shows a terminal session first");
+        assert_eq!(session.stdout, "", "standard output is empty");
+        Ok(())
+    });
+    steps.sensor("A result written to a program that has stopped reading is dropped without an error.", |_world: World| {
+        write_result(&mut ClosedPipe, "a result\n").map_err(|error| HandlerError::new(error.to_string()))
+    });
+    steps.sensor("Nothing but queries is written to the device.", |world: World| {
+        if hardware() {
+            return Ok(()); // What a real device receives cannot be observed.
+        }
+        let device = world.device.expect("the example describes a device");
+        assert!(device.writes().iter().all(|frame| frame.len() == 1), "the device received {}", frames(&device));
+        Ok(())
+    });
+}
