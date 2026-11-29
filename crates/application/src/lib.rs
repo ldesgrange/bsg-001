@@ -1,4 +1,10 @@
 //! Application use cases and infrastructure ports.
+//!
+//! The crate does without the standard library, so it cannot reach the clock, threads, files or the network: only computation and allocation.
+
+#![no_std]
+
+extern crate alloc;
 
 mod discover;
 mod error;

@@ -1,0 +1,14 @@
+[package]
+name = "bsg-001-application"
+description = "The BSG-001 use cases, and the ports the adapters implement for them."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The application depends on the domain only, so it cannot reach the adapters or any infrastructure.
+[dependencies]
+bsg-001-domain.workspace = true
+
+[lints]
+workspace = true

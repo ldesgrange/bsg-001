@@ -1,10 +1,12 @@
 //! Device naming command and response handling.
 
-use crate::application::OperationError;
-use crate::application::ports::DeviceTransport;
-use crate::application::query::query;
-use crate::domain::DeviceLabel;
-use crate::domain::protocol::{Opcode, command_frame, decode_text, encode_text};
+use crate::OperationError;
+use crate::ports::DeviceTransport;
+use crate::query::query;
+use alloc::borrow::ToOwned;
+use alloc::string::String;
+use bsg_001_domain::DeviceLabel;
+use bsg_001_domain::protocol::{Opcode, command_frame, decode_text, encode_text};
 
 /// Give the device a new name, and the name it then reports it has stored.
 ///

@@ -1,0 +1,4 @@
+# The application may depend on the domain only.
+# `mise run architecture` checks its dependency graph against this list.
+[bans]
+allow = ["bsg-001-application", "bsg-001-domain"]

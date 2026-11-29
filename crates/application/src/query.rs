@@ -1,8 +1,8 @@
 //! Asking a device a query and reading its reply.
 
-use crate::application::OperationError;
-use crate::application::ports::DeviceTransport;
-use crate::domain::protocol::{Opcode, command_frame, reply_content};
+use crate::OperationError;
+use crate::ports::DeviceTransport;
+use bsg_001_domain::protocol::{Opcode, command_frame, reply_content};
 
 /// Send a query and decode the content of its reply, or fail with `invalid` when it cannot be read.
 pub(crate) async fn query<T, E>(

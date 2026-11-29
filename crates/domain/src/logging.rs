@@ -1,9 +1,12 @@
 //! How a BSG-001 is set up to record its measurements, and how much it has recorded.
 
-use std::fmt::{self, Display, Formatter};
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+use core::fmt::{self, Display, Formatter};
 
-use crate::domain::protocol::{ProtocolError, decode_number};
-use crate::domain::reading::{DoseRate, write_elapsed};
+use crate::protocol::{ProtocolError, decode_number};
+use crate::reading::{DoseRate, write_elapsed};
 
 /// How many days a run records for; zero days means the device measures without recording.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

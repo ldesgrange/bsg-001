@@ -1,8 +1,8 @@
 //! Connecting to a device for one operation.
 
-use crate::application::OperationError;
-use crate::application::ports::{DeviceConnector, DeviceTransport};
-use crate::domain::DeviceAddress;
+use crate::OperationError;
+use crate::ports::{DeviceConnector, DeviceTransport};
+use bsg_001_domain::DeviceAddress;
 
 /// Connect to the device, run an operation over the connection, and disconnect whatever the outcome.
 ///

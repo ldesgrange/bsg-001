@@ -1,8 +1,8 @@
 //! What a BSG-001 reports when asked for its current reading.
 
-use std::fmt::{self, Display, Formatter};
+use core::fmt::{self, Display, Formatter};
 
-use crate::domain::protocol::{ProtocolError, decode_number};
+use crate::protocol::{ProtocolError, decode_number};
 
 /// How long the device has been measuring.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

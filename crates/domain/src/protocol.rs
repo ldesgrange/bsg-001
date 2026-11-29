@@ -1,7 +1,10 @@
 //! Framing and encoding rules shared by every BSG-001 command.
 
-use std::error::Error;
-use std::fmt::{self, Display, Formatter};
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+use core::error::Error;
+use core::fmt::{self, Display, Formatter};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ProtocolError {

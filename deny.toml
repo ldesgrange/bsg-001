@@ -1,0 +1,19 @@
+# The checks of `mise run audit` for the dependencies of the whole workspace.
+# Each layer's allowed dependencies are in its own crate: crates/*/deny.toml.
+
+# Known vulnerabilities, unmaintained and yanked crates, from the RustSec advisory database.
+[advisories]
+yanked = "deny"
+
+# The licences a dependency may use: they must allow distributing the tool under MPL-2.0.
+[licenses]
+allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+
+# The crates the workspace is made of are not published, so they need no licence check.
+[licenses.private]
+ignore = true
+
+# Every crate comes from crates.io: no other registry, and no git repository.
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

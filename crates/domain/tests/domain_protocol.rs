@@ -1,4 +1,4 @@
-use bsg_001::domain::protocol::{Opcode, ProtocolError, command_frame, decode_number, decode_text, encode_text, reply_content};
+use bsg_001_domain::protocol::{Opcode, ProtocolError, command_frame, decode_number, decode_text, encode_text, reply_content};
 
 #[test]
 fn each_operation_has_its_opcode() {

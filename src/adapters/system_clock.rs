@@ -2,8 +2,8 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::application::Clock;
-use crate::domain::logging::ClockTime;
+use bsg_001_application::Clock;
+use bsg_001_domain::logging::ClockTime;
 
 pub struct SystemClock;
 

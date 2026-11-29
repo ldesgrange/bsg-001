@@ -1,0 +1,4 @@
+# The domain is pure: it may depend on no crate but itself.
+# `mise run architecture` checks its dependency graph against this list.
+[bans]
+allow = ["bsg-001-domain"]

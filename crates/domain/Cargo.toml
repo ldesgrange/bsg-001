@@ -1,0 +1,13 @@
+[package]
+name = "bsg-001-domain"
+description = "The BSG-001 domain: its devices, readings and records, and the protocol that carries them."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The domain is pure: it has no dependencies, so it cannot reach the application, the adapters or any infrastructure.
+[dependencies]
+
+[lints]
+workspace = true

@@ -1,5 +1,5 @@
-use bsg_001::domain::logging::{ClockTime, Download, LoggingDuration, LoggingState};
-use bsg_001::domain::protocol::ProtocolError;
+use bsg_001_domain::logging::{ClockTime, Download, LoggingDuration, LoggingState};
+use bsg_001_domain::protocol::ProtocolError;
 
 /// A logging state of a ten-day run started at this clock time, recording every `interval` minutes.
 fn state(started: [u8; 6], interval: u8) -> LoggingState {

@@ -1,11 +1,12 @@
 //! BSG-001 discovery use case.
 
-use std::error::Error;
-use std::fmt::{self, Display, Formatter};
-use std::time::Duration;
+use alloc::vec::Vec;
+use core::error::Error;
+use core::fmt::{self, Display, Formatter};
+use core::time::Duration;
 
-use crate::application::ports::{DeviceScanner, PortError};
-use crate::domain::DeviceInfo;
+use crate::ports::{DeviceScanner, PortError};
+use bsg_001_domain::DeviceInfo;
 
 #[derive(Debug)]
 pub enum DiscoveryError {
