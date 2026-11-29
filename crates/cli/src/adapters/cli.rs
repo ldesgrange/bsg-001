@@ -12,7 +12,7 @@ use bsg_001_application::read::read;
 use bsg_001_application::records::records;
 use bsg_001_application::run::{start, stop};
 use bsg_001_application::set_name::set_name;
-use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, DiscoveryError, discover_devices, discover_each, on_device};
+use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, discover_each_device, on_device};
 use bsg_001_domain::logging::{ClockTime, LoggingDuration, LoggingState, RecordTime, Run};
 use bsg_001_domain::reading::{Pulses, Reading};
 use bsg_001_domain::{DeviceAddress, DeviceInfo, DeviceLabel, DeviceValidationError};
@@ -192,6 +192,7 @@ pub fn format_progress(done: u16, total: u16) -> String {
 pub enum Printed {
     Result(String),
     Notice(String),
+    Streamed,
 }
 
 /// What a command printed to standard output, and whether it succeeded.
@@ -240,43 +241,15 @@ pub async fn run_with_output(
     stderr: &mut impl std::io::Write,
     progress: &mut impl Progress,
 ) -> Outcome {
-    if let Command::Discover { scan_duration } = &cli.command {
-        let mut found = false;
-        let mut write_error = None;
-        let result = discover_each(scanner, *scan_duration, &mut |device| {
-            found = true;
-            if write_error.is_none() {
-                write_error = write_result(stdout, &format!("{}\n", format_device(&device))).err();
-            }
-        })
-        .await;
-        if let Some(error) = write_error {
-            let _ = writeln!(stderr, "Error: {error}");
-            return Outcome {
-                stdout: String::new(),
-                success: false,
-            };
-        }
-        if let Err(error) = result {
-            let _ = writeln!(stderr, "Error: {error}");
-            return Outcome {
-                stdout: String::new(),
-                success: false,
-            };
-        }
-        if !found {
-            let _ = writeln!(stderr, "No BSG-001 devices found.");
-        }
-        return Outcome {
-            stdout: String::new(),
-            success: true,
-        };
-    }
     let mut warn = |warning: String| {
         let _ = writeln!(stderr, "Warning: {warning}");
     };
-    let result = execute(cli.command, scanner, connector, clock, &mut warn, progress).await;
+    let result = execute(cli.command, scanner, connector, clock, stdout, &mut warn, progress).await;
     match result {
+        Ok(Printed::Streamed) => Outcome {
+            stdout: String::new(),
+            success: true,
+        },
         Ok(Printed::Result(output)) => Outcome {
             stdout: format!("{output}\n"),
             success: true,
@@ -304,11 +277,31 @@ async fn execute(
     scanner: &impl DeviceScanner,
     connector: &impl DeviceConnector,
     clock: &impl Clock,
+    stdout: &mut impl std::io::Write,
     warn: &mut impl FnMut(String),
     progress: &mut impl Progress,
 ) -> Result<Printed, Box<dyn Error>> {
     Ok(match command {
-        Command::Discover { scan_duration } => render_discovery(scanner, scan_duration).await?,
+        Command::Discover { scan_duration } => {
+            let mut found = false;
+            let mut write_error = None;
+            let result = discover_each_device(scanner, scan_duration, &mut |device| {
+                found = true;
+                if write_error.is_none() {
+                    write_error = write_result(stdout, &format!("{}\n", format_device(&device))).err();
+                }
+            })
+            .await;
+            if let Some(error) = write_error {
+                return Err(error.into());
+            }
+            result?;
+            if found {
+                Printed::Streamed
+            } else {
+                Printed::Notice("No BSG-001 devices found.".to_owned())
+            }
+        }
         Command::Logging { device } => {
             let state = on_device(connector, &given(device)?, async |device| logging_state(device).await).await?;
             Printed::Result(format_logging_state(&state))
@@ -457,14 +450,6 @@ pub fn format_device(device: &DeviceInfo) -> String {
     let name = device.name.as_ref().map_or_else(|| "<unnamed>".to_owned(), |name| escape_name(&name.to_string()));
     let rssi = device.rssi.map_or_else(|| "RSSI unavailable".to_owned(), |value| format!("{value} dBm"));
     format!("{}\t{name}\t{rssi}", device.address)
-}
-
-pub async fn render_discovery(scanner: &impl DeviceScanner, scan_duration: Duration) -> Result<Printed, DiscoveryError> {
-    let devices = discover_devices(scanner, scan_duration).await?;
-    if devices.is_empty() {
-        return Ok(Printed::Notice("No BSG-001 devices found.".to_owned()));
-    }
-    Ok(Printed::Result(devices.iter().map(format_device).collect::<Vec<_>>().join("\n")))
 }
 
 fn parse_scan_duration(value: &str) -> Result<Duration, String> {

@@ -3,7 +3,7 @@ mod fakes;
 
 use std::time::Duration;
 
-use bsg_001::adapters::cli::{Cli, Command, NoProgress, Printed, format_device, format_progress, refusal, render_discovery, run, run_with_output, write_result};
+use bsg_001::adapters::cli::{Cli, Command, NoProgress, format_device, format_progress, refusal, run, run_with_output, write_result};
 use bsg_001_application::{DeviceScanner, PortError};
 use bsg_001_domain::{DeviceAddress, DeviceInfo, DeviceName, Rssi};
 use clap::Parser;
@@ -27,20 +27,40 @@ fn formats_missing_advertisement_data_with_fallbacks() {
 fn renders_discovered_devices_as_tab_separated_lines() {
     let scanner = FakeScanner::seeing(vec![device(Some("BLE_Gamma:1234"), Some(-55))]);
 
-    assert_eq!(
-        Runtime::new().unwrap().block_on(render_discovery(&scanner, Duration::from_secs(2))).unwrap(),
-        Printed::Result("randomized-address\tBLE_Gamma:1234\t-55 dBm".to_owned())
-    );
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let outcome = Runtime::new().unwrap().block_on(run_with_output(
+        Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
+        &scanner,
+        &FakeConnector { device: None, connected_at: None },
+        &FixedClock::showing("2026-01-02 03:04:05"),
+        &mut stdout,
+        &mut stderr,
+        &mut NoProgress,
+    ));
+    assert!(outcome.success);
+    assert_eq!(stdout, b"randomized-address\tBLE_Gamma:1234\t-55 dBm\n");
+    assert_eq!(stderr, b"");
 }
 
 #[test]
 fn reports_when_no_bsg_001_devices_are_found() {
     let scanner = FakeScanner::seeing(vec![device(Some("Other device"), Some(-55))]);
 
-    assert_eq!(
-        Runtime::new().unwrap().block_on(render_discovery(&scanner, Duration::from_secs(2))).unwrap(),
-        Printed::Notice("No BSG-001 devices found.".to_owned())
-    );
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let outcome = Runtime::new().unwrap().block_on(run_with_output(
+        Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
+        &scanner,
+        &FakeConnector { device: None, connected_at: None },
+        &FixedClock::showing("2026-01-02 03:04:05"),
+        &mut stdout,
+        &mut stderr,
+        &mut NoProgress,
+    ));
+    assert!(outcome.success);
+    assert_eq!(stdout, b"");
+    assert_eq!(stderr, b"No BSG-001 devices found.\n");
 }
 
 struct FailingScanner;
