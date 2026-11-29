@@ -13,8 +13,8 @@ When you implement a feature or fix a bug, you must:
 
 1. Write or update a `*.md` oath before touching production code. 
    The oath describes the behaviour in plain English with concrete examples.
-2. Write or update the matching step definitions in `tests/oaths/`.
-   Varar gives each file of step definitions its own world, so a step that reads or changes the world belongs in `tests/oaths/sessions.rs`.
+2. Write or update the matching step definitions in `crates/cli/tests/oaths/`.
+   Varar gives each file of step definitions its own world, so a step that reads or changes the world belongs in `crates/cli/tests/oaths/sessions.rs`.
 3. Run the Varar suite and read the failures.
 4. Implement the production code in small steps, running the suite after each step.
 5. When the suite is green and you believe the feature is complete, stop and summarise what you changed.
@@ -29,7 +29,8 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
 ## Workflow
 
 - The tool is written in Rust, as a Cargo workspace: one crate per layer.
-  The domain is in `crates/domain`, the application in `crates/application`, and the adapters and the command line in the root package.
+  The domain is in `crates/domain`, the application in `crates/application`, and the command line, with the Bluetooth adapters it uses, in `crates/cli`.
+  The root `Cargo.toml` only holds the workspace settings.
   `mise.toml` provisions the Rust toolchain.
 - Use `mise run <task>` for repository operations.
   Run `mise install` after cloning; it also downloads the crates and registers the pre-commit and pre-push hooks.

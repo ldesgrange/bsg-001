@@ -1,0 +1,43 @@
+[package]
+name = "bsg-001"
+description = "Command line interface to connect to FTLab Wireless Smart Geiger BSG-001, with the Bluetooth adapters it uses."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "bsg_001"
+path = "src/lib.rs"
+
+[dependencies]
+bsg-001-application.workspace = true
+bsg-001-domain.workspace = true
+btleplug = "~0.13"
+clap = { version = "~4", features = ["derive"] }
+futures-util = "0.3.34"
+tokio = { version = "~1", features = ["macros", "rt-multi-thread", "time"] }
+uuid = "~1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libdbus-sys = { version = "~0.2", features = ["vendored"] }
+
+[dev-dependencies]
+libtest-mimic = "~0.8"
+pulldown-cmark = "~0.13.6"
+serde_json = "~1.0"
+varar = "~0.8"
+varar-cargotest = "~0.8"
+varar-config = "~0.8"
+varar-core = "~0.8"
+varar-runner = "~0.8"
+
+# The executable specifications run on their own with `mise run specs-e2e`, not with the other tests.
+[[test]]
+name = "oaths"
+path = "tests/oaths.rs"
+harness = false
+test = false
