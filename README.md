@@ -71,6 +71,10 @@ The sentences of an example are coloured by its kind: e2e when it runs the `bsg-
 A step binding is e2e when it is registered with `e2e_sensor` in `crates/cli/tests/oaths/`.
 Each push to `main` publishes that site, with the results of its CI run, at <https://ldesgrange.github.io/bsg-001/>.
 
+`mise run coverage` measures which code the tests and the executable specifications run, and writes the report as a site in `target/coverage/html/`.
+Each push to `main` whose specifications pass publishes it with the manual, at <https://ldesgrange.github.io/bsg-001/coverage/>.
+The Bluetooth adapters run only against a real device, so they show as mostly uncovered; no minimum coverage is enforced.
+
 To run the oaths against a real BSG-001 nearby, with the real Bluetooth adapters:
 
 ```bash

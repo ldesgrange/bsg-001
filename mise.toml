@@ -4,8 +4,9 @@ lockfile = true
 minimum_release_age = "3d" # Supply-chain cooldown: ignore tool releases published in the last 3 days (raises mise’s built-in 24h default).
 
 [tools]
-rust = { version = "1.100.0", components = "clippy,rustfmt" } # The components the format and lint tasks need.
+rust = { version = "1.100.0", components = "clippy,rustfmt,llvm-tools-preview" } # The components the format, lint and coverage tasks need.
 "cargo:cargo-deny" = "0.22.1" # Its checks: the layers' allowed dependencies, security advisories, licences and sources.
+"cargo:cargo-llvm-cov" = "0.9.2" # Measures which lines the tests and the executable specifications run.
 
 gitleaks = "latest"
 jactionlint = "latest"
@@ -66,6 +67,17 @@ env = { BSG001_E2E_REAL = "1" }
 run = [
     "cargo test --locked --test discovery_hardware -- --ignored",
     "cargo test --locked --test oaths -- --test-threads=1",
+]
+
+[tasks.coverage]
+description = "Measure the code the tests and the executable specifications run, as a site in target/coverage/html"
+# `--all-targets` skips the specifications (`test = false`), so they run on their own and the report adds up both runs.
+run = [
+    "cargo llvm-cov clean --workspace",
+    "cargo llvm-cov --locked --workspace --no-report",
+    "cargo llvm-cov --locked --test oaths --no-report",
+    "cargo llvm-cov report --html --output-dir target/coverage",
+    "cargo llvm-cov report --summary-only",
 ]
 
 [tasks.audit]

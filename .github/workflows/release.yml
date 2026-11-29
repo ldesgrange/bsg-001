@@ -26,7 +26,8 @@ jobs:
       id-token: write # To sign the provenance attestation.
       attestations: write # To store it.
     env:
-      MISE_DISABLE_TOOLS: pre-commit,opencode,claude-code
+      # A release needs neither the coverage tool nor the tools of a developer's machine.
+      MISE_DISABLE_TOOLS: pre-commit,opencode,claude-code,cargo:cargo-llvm-cov
       TAG: ${{ github.ref_name }}
     steps:
       # Actions are pinned to a commit, with the release it belongs to as a comment.

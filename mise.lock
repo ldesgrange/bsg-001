@@ -7,6 +7,11 @@ version = "0.22.1"
 backend = "cargo:cargo-deny"
 specifiers = ["0.22.1"]
 
+[[tools."cargo:cargo-llvm-cov"]]
+version = "0.9.2"
+backend = "cargo:cargo-llvm-cov"
+specifiers = ["0.9.2"]
+
 [[tools.claude-code]]
 version = "2.1.332"
 backend = "aqua:anthropics/claude-code"
@@ -251,7 +256,7 @@ backend = "core:rust"
 specifiers = ["1.100.0"]
 
 [tools.rust.options]
-components = "clippy,rustfmt"
+components = "clippy,llvm-tools-preview,rustfmt"
 
 [[tools.shellcheck]]
 version = "0.11.0"

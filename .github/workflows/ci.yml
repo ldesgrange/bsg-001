@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # The checks need Rust, cargo-deny, gitleaks, jactionlint and shellcheck only.
+      # The checks need Rust, cargo-deny, cargo-llvm-cov, gitleaks, jactionlint and shellcheck only.
       # Without this, the first `mise run` would install every other tool of mise.toml.
       MISE_DISABLE_TOOLS: pre-commit,gh,opencode,claude-code
     steps:
@@ -65,6 +65,14 @@ jobs:
       - name: Write the manual with the results of its examples
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome != 'skipped' }}
         run: mise run specs-report
+
+      # The coverage report runs the tests and the specifications again, instrumented, so it is written on main only, and only when they pass.
+      # It is published with the manual, under coverage/.
+      - name: Measure the coverage of the tests and the specifications
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome == 'success' }}
+        run: |
+          mise run coverage
+          cp -r target/coverage/html target/specs-report/coverage
 
       - name: Upload the manual for GitHub Pages
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome != 'skipped' }}
