@@ -1,8 +1,10 @@
 //! Ports implemented by infrastructure adapters.
 
-use std::error::Error;
-use std::future::Future;
-use std::time::Duration;
+use alloc::boxed::Box;
+use alloc::vec::Vec;
+use core::error::Error;
+use core::future::Future;
+use core::time::Duration;
 
 use bsg_001_domain::logging::ClockTime;
 use bsg_001_domain::protocol::Opcode;

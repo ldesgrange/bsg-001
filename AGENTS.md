@@ -60,7 +60,7 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
 - Preserve the enforced dependency direction: `adapters -> application -> domain`.
   The crates' manifests enforce it: the domain crate has no dependencies and the application crate depends on the domain only.
   Do not add a dependency to either crate; `mise run architecture` checks them against the allow list in each crate's `deny.toml`, and fails if you do.
-  Domain and application code must not use infrastructure through the standard library either, such as the system clock, threads, files or the network.
+  Both crates are `#![no_std]`, so they cannot use infrastructure through the standard library either, such as the system clock, threads, files or the network: use `core` and `alloc`, and do not add `extern crate std`.
 - Keep Bluetooth access behind application ports.
   Unit tests must use fakes/mocks and must not require Bluetooth hardware; mark hardware tests `#[ignore]` so they run only on explicit opt-in.
 - Identify BSG-001 devices from an advertised name beginning with `BLE_Gamma`.

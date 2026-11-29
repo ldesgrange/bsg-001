@@ -4,6 +4,7 @@ use crate::OperationError;
 use crate::logging::logging_state;
 use crate::ports::DeviceTransport;
 use crate::ports::PortError;
+use alloc::vec::Vec;
 use bsg_001_domain::logging::{Download, Run};
 use bsg_001_domain::protocol::{Opcode, command_frame};
 

@@ -3,6 +3,8 @@
 use crate::OperationError;
 use crate::ports::DeviceTransport;
 use crate::query::query;
+use alloc::borrow::ToOwned;
+use alloc::string::String;
 use bsg_001_domain::DeviceLabel;
 use bsg_001_domain::protocol::{Opcode, command_frame, decode_text, encode_text};
 

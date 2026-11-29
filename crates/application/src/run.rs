@@ -4,6 +4,9 @@ use crate::OperationError;
 use crate::logging::logging_state;
 use crate::ports::{Clock, DeviceTransport};
 use crate::read::read;
+use alloc::borrow::ToOwned;
+use alloc::format;
+use alloc::string::String;
 use bsg_001_domain::logging::{LoggingDuration, LoggingState};
 use bsg_001_domain::protocol::{Opcode, command_frame};
 

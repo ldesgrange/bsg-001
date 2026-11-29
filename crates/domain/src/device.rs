@@ -1,7 +1,8 @@
 //! Bluetooth device values used by the application layer.
 
-use std::error::Error;
-use std::fmt::{self, Display, Formatter};
+use alloc::string::String;
+use core::error::Error;
+use core::fmt::{self, Display, Formatter};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum DeviceValidationError {

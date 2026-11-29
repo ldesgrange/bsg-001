@@ -1,6 +1,6 @@
 //! What a BSG-001 reports when asked for its current reading.
 
-use std::fmt::{self, Display, Formatter};
+use core::fmt::{self, Display, Formatter};
 
 use crate::protocol::{ProtocolError, decode_number};
 

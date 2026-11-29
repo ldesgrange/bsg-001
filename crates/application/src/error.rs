@@ -1,7 +1,7 @@
 //! What can go wrong while operating a device.
 
-use std::error::Error;
-use std::fmt::{self, Display, Formatter};
+use core::error::Error;
+use core::fmt::{self, Display, Formatter};
 
 use crate::ports::PortError;
 
