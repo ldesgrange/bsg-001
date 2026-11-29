@@ -129,7 +129,7 @@ fn read_results(root: &Path, oath_path: &str) -> Option<Results> {
     let text = std::fs::read_to_string(varar_runner::results::result_file_path(root, oath_path)).ok()?;
     let json: serde_json::Value = serde_json::from_str(&text).ok()?;
     let string = |value: &serde_json::Value, key: &str| value.get(key).and_then(serde_json::Value::as_str).map(str::to_owned);
-    let offset = |value: &serde_json::Value, key: &str| value.get(key).and_then(serde_json::Value::as_u64).map(|n| n as usize);
+    let offset = |value: &serde_json::Value, key: &str| value.get(key).and_then(serde_json::Value::as_u64).and_then(|n| usize::try_from(n).ok());
     let documents = json["documents"]
         .as_array()
         .into_iter()
@@ -161,7 +161,7 @@ fn read_results(root: &Path, oath_path: &str) -> Option<Results> {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter_map(|line| line.as_u64().map(|n| n as usize))
+                .filter_map(|line| line.as_u64().and_then(|n| usize::try_from(n).ok()))
                 .collect();
             Some(((string(example, "name")?, lines), Outcome { status, failure }))
         })
@@ -184,6 +184,27 @@ fn page_name(oath_path: &str) -> String {
         .file_stem()
         .map_or_else(|| oath_path.to_owned(), |stem| stem.to_string_lossy().into_owned());
     format!("{stem}.html")
+}
+
+/// The row of the overview for a page with examples: its title, linked to it, and how its examples went.
+fn overview_row(path: &str, title: &str, counts: &Counts) -> String {
+    let status = if counts.failed > 0 {
+        "failed"
+    } else if counts.not_run > 0 {
+        "not-run"
+    } else {
+        "passed"
+    };
+    format!(
+        "<tr class=\"{status}\"><td><a href=\"{}\">{}</a></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>\n",
+        page_name(path),
+        escape(title),
+        counts.passed,
+        counts.failed,
+        counts.not_run,
+        counts.e2e,
+        counts.core
+    )
 }
 
 /// Render every oath, with the results varar last wrote under `root`, to a site in `out`.
@@ -262,24 +283,7 @@ pub fn render_site(
         let source = sources[path.as_str()];
         let (title, body) = render_page(source, marks.get(path.as_str()).map_or(&[][..], Vec::as_slice));
         if counts.total() > 0 {
-            let status = if counts.failed > 0 {
-                "failed"
-            } else if counts.not_run > 0 {
-                "not-run"
-            } else {
-                "passed"
-            };
-            let _ = writeln!(
-                overview,
-                "<tr class=\"{status}\"><td><a href=\"{}\">{}</a></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
-                page_name(path),
-                escape(&title),
-                counts.passed,
-                counts.failed,
-                counts.not_run,
-                counts.e2e,
-                counts.core
-            );
+            overview.push_str(&overview_row(path, &title, counts));
         }
         let mut main = String::new();
         // A page without examples has nothing to run, so it has no results either.

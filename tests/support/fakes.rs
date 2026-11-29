@@ -1,5 +1,6 @@
 //! The fake Bluetooth surroundings shared by every test: one scanner, one device and one connector.
-#![allow(dead_code)]
+#![allow(dead_code, reason = "each test program includes the fakes and uses only some of them")]
+#![allow(clippy::unused_async_trait_impl, reason = "the fakes answer at once, but implement the ports, whose functions are async")]
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};

@@ -63,6 +63,7 @@ impl Opcode {
         Self::QueryRecords,
     ];
 
+    #[must_use]
     pub const fn byte(self) -> u8 {
         match self {
             Self::StartStop => 0x10,
@@ -76,12 +77,14 @@ impl Opcode {
     }
 
     /// The operation a byte identifies, if any.
+    #[must_use]
     pub fn from_byte(byte: u8) -> Option<Self> {
         Self::ALL.into_iter().find(|opcode| opcode.byte() == byte)
     }
 }
 
 /// Frame a command; a command without a payload is a query, written as its opcode alone.
+#[must_use]
 pub fn command_frame(opcode: Opcode, payload: &[u8]) -> Vec<u8> {
     let mut frame = vec![opcode.byte()];
     if !payload.is_empty() {

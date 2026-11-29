@@ -32,10 +32,12 @@ pub struct DoseRate {
 }
 
 impl DoseRate {
+    #[must_use]
     pub fn from_hundredths(hundredths: u32) -> Self {
         Self { hundredths }
     }
 
+    #[must_use]
     pub fn hundredths(self) -> u32 {
         self.hundredths
     }
@@ -57,6 +59,7 @@ pub struct BatteryLevel {
 
 impl BatteryLevel {
     /// The level for a battery sensor value; the lowest level is 1%, never 0%.
+    #[must_use]
     pub fn from_sensor(sensor: u16) -> Self {
         let percentage = match sensor {
             211.. => 100,
@@ -99,15 +102,18 @@ pub struct Pulses(u16);
 
 impl Pulses {
     /// The pulses in a last-minute value, rounded to the nearest: the device sends five units per pulse, and now and then one unit less.
+    #[must_use]
     pub fn from_units(units: u16) -> Self {
         Self(units / 5 + u16::from(units % 5 >= 3))
     }
 
+    #[must_use]
     pub fn count(self) -> u16 {
         self.0
     }
 
     /// The dose rate these pulses amount to over a minute, where one pulse amounts to 0.50 µSv/h.
+    #[must_use]
     pub fn dose_rate(self) -> DoseRate {
         DoseRate::from_hundredths(u32::from(self.0) * 50)
     }
@@ -155,15 +161,18 @@ impl Reading {
         })
     }
 
+    #[must_use]
     pub fn is_measuring(&self) -> bool {
         self.status == MeasuringStatus::Measuring
     }
 
     /// The dose rate over the last completed minute.
+    #[must_use]
     pub fn one_minute(&self) -> DoseRate {
         self.last_minute.dose_rate()
     }
 
+    #[must_use]
     pub fn battery_level(&self) -> BatteryLevel {
         BatteryLevel::from_sensor(self.battery_sensor)
     }

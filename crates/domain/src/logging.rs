@@ -19,6 +19,7 @@ impl LoggingDuration {
     pub const OFF: Self = Self { days: 0 };
 
     /// The duration of a run that records, which lasts from 1 to 31 days.
+    #[must_use]
     pub fn of_run(days: u8) -> Option<Self> {
         (1..=31).contains(&days).then_some(Self { days })
     }
@@ -28,11 +29,13 @@ impl LoggingDuration {
         if days == 0 { Some(Self::OFF) } else { Self::of_run(days) }
     }
 
+    #[must_use]
     pub fn days(self) -> u8 {
         self.days
     }
 
     /// How often a run of this duration records: the device keeps room for the whole run.
+    #[must_use]
     pub fn record_interval_minutes(self) -> u8 {
         if self.days > 10 { 60 } else { 10 }
     }
@@ -61,12 +64,14 @@ pub struct ClockTime {
 
 impl ClockTime {
     /// A date and time the device's clock can hold, which counts its years from 2000 in one byte.
+    #[must_use]
     pub fn new(year: u16, month: u8, day: u8, hour: u8, minute: u8, second: u8) -> Option<Self> {
         let year_byte = u8::try_from(year.checked_sub(2000)?).ok()?;
         Self::decode([year_byte, month, day, hour, minute, second])
     }
 
     /// The date and time in UTC this many seconds after the start of 1970, unless the device's clock cannot hold it.
+    #[must_use]
     pub fn from_unix_seconds(seconds: u64) -> Option<Self> {
         let (year, month, day) = civil_from_days(i64::try_from(seconds / 86_400).ok()?);
         let second_of_day = seconds % 86_400;
@@ -75,6 +80,7 @@ impl ClockTime {
     }
 
     /// The six bytes the device holds for this time: the year since 2000, then month, day, hour, minute and second.
+    #[must_use]
     pub fn bytes(&self) -> [u8; 6] {
         let year = u8::try_from(self.year - 2000).expect("a year the device can hold");
         [year, self.month, self.day, self.hour, self.minute, self.second]
@@ -98,6 +104,7 @@ impl ClockTime {
 
 impl ClockTime {
     /// The date, a `T`, and the time, as ISO 8601 writes them, without a time zone.
+    #[must_use]
     pub fn iso(&self) -> String {
         format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}", self.year, self.month, self.day, self.hour, self.minute, self.second)
     }
@@ -195,6 +202,7 @@ impl LoggingState {
     }
 
     /// How long after the start of the run a record was written, counting the first record as record 1.
+    #[must_use]
     pub fn minutes_from_start(&self, record: u16) -> u32 {
         u32::from(record) * u32::from(self.interval_minutes)
     }
@@ -202,6 +210,7 @@ impl LoggingState {
     /// When a record was written, counting the first record as record 1.
     ///
     /// The device writes a record at the end of each interval, so record 1 is one interval after the start.
+    #[must_use]
     pub fn recorded_at(&self, record: u16) -> RecordTime {
         let minutes = self.minutes_from_start(record);
         match self.started {
@@ -241,6 +250,7 @@ pub struct Download {
 }
 
 impl Download {
+    #[must_use]
     pub fn expecting(announced: u16) -> Self {
         Self {
             announced,
@@ -265,15 +275,18 @@ impl Download {
     }
 
     /// How many records have arrived so far.
+    #[must_use]
     pub fn received(&self) -> u16 {
         u16::try_from(self.dose_rates.len()).expect("no more records than were announced")
     }
 
+    #[must_use]
     pub fn is_complete(&self) -> bool {
         self.received() == self.announced
     }
 
     /// The sum of every byte of the records that have arrived, modulo 256, as the device works out its checksum.
+    #[must_use]
     pub fn checksum(&self) -> u8 {
         self.checksum
     }
@@ -306,6 +319,7 @@ pub struct Run {
 }
 
 impl Run {
+    #[must_use]
     pub fn new(state: LoggingState, downloaded: Vec<DoseRate>) -> Self {
         Self { state, downloaded }
     }

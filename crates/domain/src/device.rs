@@ -76,6 +76,7 @@ impl DeviceName {
         Ok(Self(value))
     }
 
+    #[must_use]
     pub fn identifies_bsg_001(&self) -> bool {
         self.0.starts_with("BLE_Gamma")
     }
@@ -102,6 +103,7 @@ impl DeviceLabel {
         Ok(Self(value))
     }
 
+    #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -139,6 +141,7 @@ pub struct DeviceInfo {
 }
 
 impl DeviceInfo {
+    #[must_use]
     pub fn new(address: DeviceAddress, name: Option<DeviceName>, rssi: Option<Rssi>) -> Self {
         Self { address, name, rssi }
     }
