@@ -3,7 +3,7 @@
 //! None of them reads the world of the example: each sets up what it checks itself.
 
 use bsg_001::adapters::bluetooth::{LiveSightings, Report};
-use bsg_001::adapters::cli::{Cli, Command, DiscoveryDisplay};
+use bsg_001::adapters::cli::{Cli, Command};
 use bsg_001_domain::logging::LoggingDuration;
 use bsg_001_domain::reading::BatteryLevel;
 use clap::{CommandFactory, Parser};
@@ -13,7 +13,6 @@ use crate::fakes::FakeDevice;
 use crate::world::{ADDRESS, Attempt, COMMAND, Row, World, e2e_sensor, from_control_pictures, row_with, run_tool, skip};
 
 pub(crate) fn steps(steps: &mut Steps<World>) {
-    display_steps(steps);
     steps.sensor("For each number of days, a run records at the record interval shown.", |_world: World, row: Row| {
         let days = row["days"].parse().map_err(|_| HandlerError::new("A number of days is a number."))?;
         let interval = LoggingDuration::of_run(days).map_or_else(|| "refused".to_owned(), |duration| format!("{} minutes", duration.record_interval_minutes()));
@@ -113,21 +112,4 @@ pub(crate) fn steps(steps: &mut Steps<World>) {
         let accepted = Cli::try_parse_from(["bsg-001", "discover", &format!("--timeout={}", row["timeout"])]).is_ok();
         Ok(row_with("verdict", if accepted { "valid" } else { "invalid" }))
     });
-}
-
-/// Where discovery rewrites the lines it printed.
-fn display_steps(steps: &mut Steps<World>) {
-    steps.sensor(
-        "Whether lines are updated in place depends on where the output goes and on the `TERM` variable:",
-        |_world: World, row: Row| {
-            let terminal = match row["output"].as_str() {
-                "terminal" => true,
-                "file" => false,
-                other => return Err(HandlerError::new(format!("Output does not go to a {other}."))),
-            };
-            let term = Some(row["TERM"].as_str()).filter(|term| !term.is_empty());
-            let in_place = DiscoveryDisplay::for_output(terminal, term) == DiscoveryDisplay::Terminal;
-            Ok(row_with("updated in place", if in_place { "yes" } else { "no" }))
-        },
-    );
 }

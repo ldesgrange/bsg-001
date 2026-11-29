@@ -3,7 +3,6 @@
 use std::error::Error;
 use std::fmt::Write as _;
 use std::io::Write as _;
-use std::ops::ControlFlow;
 use std::time::Duration;
 
 use clap::{Args, Parser, Subcommand};
@@ -13,7 +12,7 @@ use bsg_001_application::read::read;
 use bsg_001_application::records::records;
 use bsg_001_application::run::{start, stop};
 use bsg_001_application::set_name::set_name;
-use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, DiscoveryEvent, discover_each_device, on_device};
+use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, discover_each_device, on_device};
 use bsg_001_domain::logging::{ClockTime, LoggingDuration, LoggingState, RecordTime, Run};
 use bsg_001_domain::reading::{Pulses, Reading};
 use bsg_001_domain::{DeviceAddress, DeviceInfo, DeviceLabel, DeviceValidationError};
@@ -225,100 +224,27 @@ pub async fn run(
     progress: &mut impl Progress,
 ) -> Outcome {
     let mut output = Vec::new();
-    let mut outcome = run_with_display(cli, scanner, connector, clock, &mut output, DiscoveryDisplay::Redirected, stderr, progress).await;
+    let mut outcome = run_with_output(cli, scanner, connector, clock, &mut output, stderr, progress).await;
     if !output.is_empty() {
         outcome.stdout = String::from_utf8(output).expect("discovery output is UTF-8");
     }
     outcome
 }
 
-/// How discovery presents changes to previously printed devices.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum DiscoveryDisplay {
-    Terminal,
-    Redirected,
-}
-
-impl DiscoveryDisplay {
-    /// Rewrite lines in place only on a terminal whose `TERM` says it can move the cursor.
-    #[must_use]
-    pub fn for_output(is_terminal: bool, term: Option<&str>) -> Self {
-        match term {
-            Some(term) if is_terminal && term != "dumb" => Self::Terminal,
-            _ => Self::Redirected,
-        }
-    }
-}
-
-/// The smallest common terminal: a line within these bounds is still on the screen, on a single row.
-const SCREEN_COLUMNS: usize = 80;
-const SCREEN_ROWS: usize = 24;
-
-/// The discovered devices as listed on a terminal, and the row of each one.
-#[derive(Debug, Default)]
-pub struct TerminalListing {
-    rows_of_devices: Vec<usize>,
-    rows: usize,
-    any_line_may_wrap: bool,
-}
-
-impl TerminalListing {
-    /// The text that shows a newly found device, below the others.
-    pub fn found(&mut self, line: &str) -> String {
-        self.rows_of_devices.push(self.rows);
-        self.append(line)
-    }
-
-    /// The text that shows the new line of a device already listed.
-    ///
-    /// The line is rewritten in place while the cursor can reach it; otherwise it is printed again below the others.
-    pub fn changed(&mut self, index: usize, line: &str) -> String {
-        let up = self.rows - self.rows_of_devices[index];
-        if self.any_line_may_wrap || !fits(line) || up >= SCREEN_ROWS {
-            self.rows_of_devices[index] = self.rows;
-            return self.append(line);
-        }
-        format!("\x1b[{up}A\r\x1b[2K{line}\x1b[{up}B\r")
-    }
-
-    fn append(&mut self, line: &str) -> String {
-        self.rows += 1;
-        self.any_line_may_wrap |= !fits(line);
-        format!("{line}\n")
-    }
-}
-
-/// Whether a line takes a single row on the smallest common terminal.
-fn fits(line: &str) -> bool {
-    let mut column = 0;
-    for character in line.chars() {
-        column = match character {
-            // A tab moves to the next multiple of eight columns.
-            '\t' => (column / 8 + 1) * 8,
-            // A character outside ASCII may take two columns.
-            character if !character.is_ascii() => column + 2,
-            _ => column + 1,
-        };
-    }
-    column <= SCREEN_COLUMNS
-}
-
 /// Run a command, writing discovery results as they arrive.
-#[allow(clippy::too_many_arguments, reason = "the display mode belongs with the injected command ports")]
-pub async fn run_with_display(
+pub async fn run_with_output(
     cli: Cli,
     scanner: &impl DeviceScanner,
     connector: &impl DeviceConnector,
     clock: &impl Clock,
     stdout: &mut impl std::io::Write,
-    display: DiscoveryDisplay,
     stderr: &mut impl std::io::Write,
     progress: &mut impl Progress,
 ) -> Outcome {
     let mut warn = |warning: String| {
         let _ = writeln!(stderr, "Warning: {warning}");
     };
-    let result = execute(cli.command, scanner, connector, clock, (stdout, display), &mut warn, progress).await;
+    let result = execute(cli.command, scanner, connector, clock, stdout, &mut warn, progress).await;
     match result {
         Ok(Printed::Streamed) => Outcome {
             stdout: String::new(),
@@ -351,33 +277,18 @@ async fn execute(
     scanner: &impl DeviceScanner,
     connector: &impl DeviceConnector,
     clock: &impl Clock,
-    output: (&mut impl std::io::Write, DiscoveryDisplay),
+    stdout: &mut impl std::io::Write,
     warn: &mut impl FnMut(String),
     progress: &mut impl Progress,
 ) -> Result<Printed, Box<dyn Error>> {
     Ok(match command {
         Command::Discover { scan_duration } => {
-            let (stdout, display) = output;
-            let mut listing = TerminalListing::default();
             let mut found = false;
             let mut write_error = None;
-            let result = discover_each_device(scanner, scan_duration, &mut |event| {
-                let text = match event {
-                    DiscoveryEvent::Found(device) => {
-                        found = true;
-                        listing.found(&format_device(&device))
-                    }
-                    DiscoveryEvent::Changed { index, device } if display == DiscoveryDisplay::Terminal => listing.changed(index, &format_device(&device)),
-                    DiscoveryEvent::Changed { .. } => return ControlFlow::Continue(()),
-                };
-                match stdout.write_all(text.as_bytes()).and_then(|()| stdout.flush()) {
-                    Ok(()) => ControlFlow::Continue(()),
-                    // The reader stopped reading, as `head` does: there is no one left to show devices to.
-                    Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => ControlFlow::Break(()),
-                    Err(error) => {
-                        write_error = Some(error);
-                        ControlFlow::Break(())
-                    }
+            let result = discover_each_device(scanner, scan_duration, &mut |device| {
+                found = true;
+                if write_error.is_none() {
+                    write_error = write_result(stdout, &format!("{}\n", format_device(&device))).err();
                 }
             })
             .await;

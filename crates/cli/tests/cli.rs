@@ -1,10 +1,9 @@
 #[path = "support/fakes.rs"]
 mod fakes;
 
-use std::ops::ControlFlow;
 use std::time::Duration;
 
-use bsg_001::adapters::cli::{Cli, Command, DiscoveryDisplay, NoProgress, TerminalListing, format_device, format_progress, refusal, run, run_with_display, write_result};
+use bsg_001::adapters::cli::{Cli, Command, NoProgress, format_device, format_progress, refusal, run, run_with_output, write_result};
 use bsg_001_application::{DeviceScanner, PortError};
 use bsg_001_domain::{DeviceAddress, DeviceInfo, DeviceName, Rssi};
 use clap::Parser;
@@ -30,13 +29,12 @@ fn renders_discovered_devices_as_tab_separated_lines() {
 
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let outcome = Runtime::new().unwrap().block_on(run_with_display(
+    let outcome = Runtime::new().unwrap().block_on(run_with_output(
         Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
         &scanner,
         &FakeConnector { device: None, connected_at: None },
         &FixedClock::showing("2026-01-02 03:04:05"),
         &mut stdout,
-        DiscoveryDisplay::Redirected,
         &mut stderr,
         &mut NoProgress,
     ));
@@ -51,13 +49,12 @@ fn reports_when_no_bsg_001_devices_are_found() {
 
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let outcome = Runtime::new().unwrap().block_on(run_with_display(
+    let outcome = Runtime::new().unwrap().block_on(run_with_output(
         Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
         &scanner,
         &FakeConnector { device: None, connected_at: None },
         &FixedClock::showing("2026-01-02 03:04:05"),
         &mut stdout,
-        DiscoveryDisplay::Redirected,
         &mut stderr,
         &mut NoProgress,
     ));
@@ -66,39 +63,12 @@ fn reports_when_no_bsg_001_devices_are_found() {
     assert_eq!(stderr, b"No BSG-001 devices found.\n");
 }
 
-#[test]
-fn terminal_updates_the_earlier_device_without_overwriting_the_later_one() {
-    let first = device(Some("BLE_Gamma:1234"), Some(-70));
-    let mut second = device(Some("BLE_Gamma:5678"), Some(-60));
-    second.address = DeviceAddress::new("second-address").unwrap();
-    let mut updated = first.clone();
-    updated.rssi = Some(Rssi::new(-55).unwrap());
-    let scanner = FakeScanner::seeing(vec![first, second, updated]);
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let outcome = Runtime::new().unwrap().block_on(run_with_display(
-        Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
-        &scanner,
-        &FakeConnector { device: None, connected_at: None },
-        &FixedClock::showing("2026-01-02 03:04:05"),
-        &mut stdout,
-        DiscoveryDisplay::Terminal,
-        &mut stderr,
-        &mut NoProgress,
-    ));
-    assert!(outcome.success);
-    assert_eq!(
-        stdout,
-        b"randomized-address\tBLE_Gamma:1234\t-70 dBm\nsecond-address\tBLE_Gamma:5678\t-60 dBm\n\x1b[2A\r\x1b[2Krandomized-address\tBLE_Gamma:1234\t-55 dBm\x1b[2B\r"
-    );
-}
-
 struct FailingScanner;
 
 impl DeviceScanner for FailingScanner {
     #[allow(clippy::unused_async_trait_impl, reason = "the fake fails immediately")]
-    async fn discover(&self, _: Duration, report: &mut impl FnMut(DeviceInfo) -> ControlFlow<()>) -> Result<(), PortError> {
-        let _ = report(device(Some("BLE_Gamma:1234"), Some(-55)));
+    async fn discover(&self, _: Duration, report: &mut impl FnMut(DeviceInfo)) -> Result<(), PortError> {
+        report(device(Some("BLE_Gamma:1234"), Some(-55)));
         Err(std::io::Error::other("scan failed").into())
     }
 }
@@ -107,13 +77,12 @@ impl DeviceScanner for FailingScanner {
 fn reports_scan_failure_after_a_device_was_printed() {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let outcome = Runtime::new().unwrap().block_on(run_with_display(
+    let outcome = Runtime::new().unwrap().block_on(run_with_output(
         Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
         &FailingScanner,
         &FakeConnector { device: None, connected_at: None },
         &FixedClock::showing("2026-01-02 03:04:05"),
         &mut stdout,
-        DiscoveryDisplay::Redirected,
         &mut stderr,
         &mut NoProgress,
     ));
@@ -229,82 +198,4 @@ fn draws_a_progress_bar_that_fills_with_the_records_downloaded() {
     assert_eq!(format_progress(0, 1440), format!("[{}] 0 of 1440 records", " ".repeat(30)));
     assert_eq!(format_progress(720, 1440), format!("[{}{}] 720 of 1440 records", "#".repeat(15), " ".repeat(15)));
     assert_eq!(format_progress(1440, 1440), format!("[{}] 1440 of 1440 records", "#".repeat(30)));
-}
-
-#[test]
-fn rewrites_a_listed_device_in_place_while_the_cursor_can_reach_it() {
-    let mut listing = TerminalListing::default();
-    assert_eq!(listing.found("first"), "first\n");
-    assert_eq!(listing.found("second"), "second\n");
-    assert_eq!(listing.changed(0, "first again"), "\x1b[2A\r\x1b[2Kfirst again\x1b[2B\r");
-}
-
-#[test]
-fn prints_a_device_again_below_once_a_line_may_wrap() {
-    let mut listing = TerminalListing::default();
-    let wide = "x".repeat(81);
-    listing.found("first");
-    assert_eq!(listing.changed(0, &wide), format!("{wide}\n"));
-    // The wide line may take two rows, so the cursor can no longer count its way back up.
-    assert_eq!(listing.changed(0, "first"), "first\n");
-}
-
-#[test]
-fn counts_tabs_and_wide_characters_when_deciding_whether_a_line_fits() {
-    let mut listing = TerminalListing::default();
-    listing.found("first");
-    listing.found("second");
-    let tabs = format!("{}x", "\t".repeat(10));
-    assert_eq!(listing.changed(0, &tabs), format!("{tabs}\n"));
-    let mut listing = TerminalListing::default();
-    listing.found("first");
-    listing.found("second");
-    let wide = "é".repeat(41);
-    assert_eq!(listing.changed(0, &wide), format!("{wide}\n"));
-}
-
-#[test]
-fn prints_a_device_again_below_once_it_is_out_of_the_smallest_screen() {
-    let mut listing = TerminalListing::default();
-    for device in 0..24 {
-        listing.found(&format!("device {device}"));
-    }
-    assert_eq!(listing.changed(1, "device 1 again"), "\x1b[23A\r\x1b[2Kdevice 1 again\x1b[23B\r");
-    assert_eq!(listing.changed(0, "device 0 again"), "device 0 again\n");
-    // The device is now on the last line, which the cursor can reach.
-    assert_eq!(listing.changed(0, "device 0 once more"), "\x1b[1A\r\x1b[2Kdevice 0 once more\x1b[1B\r");
-}
-
-struct FullDisk;
-
-impl std::io::Write for FullDisk {
-    fn write(&mut self, _bytes: &[u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::other("disk full"))
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-#[test]
-fn stops_the_scan_when_the_output_cannot_be_written() {
-    let mut other = device(Some("BLE_Gamma:5678"), Some(-60));
-    other.address = DeviceAddress::new("other-address").unwrap();
-    let scanner = FakeScanner::seeing(vec![device(Some("BLE_Gamma:1234"), Some(-55)), other]);
-    let mut stdout = FullDisk;
-    let mut stderr = Vec::new();
-    let outcome = Runtime::new().unwrap().block_on(run_with_display(
-        Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
-        &scanner,
-        &FakeConnector { device: None, connected_at: None },
-        &FixedClock::showing("2026-01-02 03:04:05"),
-        &mut stdout,
-        DiscoveryDisplay::Redirected,
-        &mut stderr,
-        &mut NoProgress,
-    ));
-    assert!(!outcome.success);
-    assert_eq!(stderr, b"Error: disk full\n");
-    assert_eq!(scanner.reported.get(), 1);
 }

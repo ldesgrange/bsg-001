@@ -36,24 +36,6 @@ These Bluetooth devices are advertising nearby:
 The device is printed and flushed before the scan ends, and a repeated advertisement does not print it again.
 You can stop the scan with Ctrl-C once you have the information you need.
 
-## Watching the signal strength
-
-One device advertises at -70 dBm, then at -55 dBm, then without a signal strength.
-On a terminal, its line ends up showing -55 dBm.
-When output is redirected, the device is listed once with -70 dBm.
-
-When the program reading the output stops reading, as `head -n 1` does, the scan stops too.
-
-These Bluetooth devices are advertising nearby:
-
-| address | name | RSSI |
-| --- | --- | --- |
-| AA:BB:CC:DD:EE:01 | BLE_Gamma:1234 | -55 |
-| AA:BB:CC:DD:EE:02 | BLE_Gamma:5678 | -60 |
-| AA:BB:CC:DD:EE:03 | BLE_Gamma:9ABC | -65 |
-
-If the reader stops after the first line, the scan ends at the next device it hears.
-
 ## When no device is found
 
 No Bluetooth device is advertising nearby.
@@ -213,46 +195,6 @@ Whether a device is seen depends on whether it was remembered and on what is rep
 | no | found | yes |
 | no | advertisement | yes |
 | no | nothing | no |
-
-</details>
-
-<details>
-<summary>A later advertisement with another name</summary>
-
-A device can send an advertisement with a shortened name, which no longer identifies a BSG-001.
-Its line keeps the name that identified it, and still shows the latest signal strength.
-
-These Bluetooth devices are advertising nearby:
-
-| address | name | RSSI |
-| --- | --- | --- |
-| AA:BB:CC:DD:EE:01 | BLE_Gamma:1234 | -70 |
-| AA:BB:CC:DD:EE:01 | BLE_G | -55 |
-
-On a terminal, the screen ends up showing these lines:
-
-```text
-AA:BB:CC:DD:EE:01	BLE_Gamma:1234	-55 dBm
-```
-
-</details>
-
-<details>
-<summary>Updating lines on a terminal</summary>
-
-A line is rewritten by moving the cursor back up to it, which only some terminals can do.
-Whether lines are updated in place depends on where the output goes and on the `TERM` variable:
-
-| output | TERM | updated in place |
-| --- | --- | --- |
-| terminal | xterm-256color | yes |
-| terminal | dumb | no |
-| terminal | | no |
-| file | xterm-256color | no |
-
-The cursor can only reach a line that is still on the screen and takes a single row.
-So a line is rewritten in place only while every line printed fits in 80 columns, and only if it is less than 24 rows above the cursor: 80 by 24 is the smallest common terminal size.
-Otherwise the updated line is printed again below the others.
 
 </details>
 

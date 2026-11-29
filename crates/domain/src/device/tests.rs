@@ -4,27 +4,6 @@ use alloc::format;
 use alloc::string::ToString;
 
 #[test]
-fn later_known_advertisement_values_replace_but_missing_values_preserve_the_previous_values() {
-    let address = DeviceAddress::new("AA:BB").unwrap();
-    let original = DeviceInfo::new(address.clone(), Some(DeviceName::new("BLE_Gamma:old").unwrap()), Some(Rssi::new(-70).unwrap()));
-    let later = DeviceInfo::new(address.clone(), Some(DeviceName::new("BLE_Gamma:new").unwrap()), Some(Rssi::new(-55).unwrap()));
-    let merged = original.updated_by(&later);
-    assert_eq!(merged, later);
-    assert_eq!(merged.updated_by(&DeviceInfo::new(address, None, None)), merged);
-}
-
-#[test]
-fn a_later_name_that_does_not_identify_a_bsg_001_keeps_the_known_name() {
-    let address = DeviceAddress::new("AA:BB").unwrap();
-    let known = DeviceInfo::new(address.clone(), Some(DeviceName::new("BLE_Gamma:1234").unwrap()), Some(Rssi::new(-70).unwrap()));
-    let shortened = DeviceInfo::new(address.clone(), Some(DeviceName::new("BLE_G").unwrap()), Some(Rssi::new(-55).unwrap()));
-    assert_eq!(
-        known.updated_by(&shortened),
-        DeviceInfo::new(address, Some(DeviceName::new("BLE_Gamma:1234").unwrap()), Some(Rssi::new(-55).unwrap()))
-    );
-}
-
-#[test]
 fn rejects_empty_device_address() {
     assert_eq!(DeviceAddress::new("  ").unwrap_err().to_string(), "A Bluetooth device address cannot be empty.");
 }

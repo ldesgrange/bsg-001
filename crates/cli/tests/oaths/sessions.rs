@@ -10,17 +10,16 @@ use varar::{HandlerError, Steps};
 
 use std::cell::{Cell, RefCell};
 use std::io::{self, Write};
-use std::ops::ControlFlow;
 use std::rc::Rc;
 use std::time::Duration;
 
-use bsg_001::adapters::cli::{Cli, DiscoveryDisplay, NoProgress, run_with_display};
+use bsg_001::adapters::cli::{Cli, NoProgress, run_with_output};
 use bsg_001_application::{DeviceScanner, PortError};
 use bsg_001_domain::DeviceInfo;
 use clap::Parser;
 
 use crate::fakes::FakeDevice;
-use crate::fakes::{FakeConnector, FakeScanner, FixedClock};
+use crate::fakes::{FakeConnector, FixedClock};
 use crate::world::{Attempt, NAME_PREFIX, PROMPT, World, block_on, e2e_sensor, frames, from_control_pictures, hardware, real_device, run_tool, skip};
 
 #[derive(Clone, Default)]
@@ -48,111 +47,17 @@ struct LiveScanner {
 
 impl DeviceScanner for LiveScanner {
     #[allow(clippy::unused_async_trait_impl, reason = "the controlled fake reports immediately")]
-    async fn discover(&self, _duration: Duration, report: &mut impl FnMut(DeviceInfo) -> ControlFlow<()>) -> Result<(), PortError> {
-        let _ = report(self.device.clone());
+    async fn discover(&self, _duration: Duration, report: &mut impl FnMut(DeviceInfo)) -> Result<(), PortError> {
+        report(self.device.clone());
         assert_eq!(
             &*self.output.bytes.borrow(),
             b"AA:BB:CC:DD:EE:01\tBLE_Gamma:1234\t-55 dBm\n",
             "the line is available while the scan is running"
         );
         assert!(self.output.flushed.get(), "the line is flushed while the scan is running");
-        let _ = report(self.device.clone());
+        report(self.device.clone());
         Ok(())
     }
-}
-
-/// A reader that stops reading after the first line, as `head -n 1` does.
-#[derive(Default)]
-struct ReaderOfOneLine {
-    bytes: Vec<u8>,
-}
-
-impl Write for ReaderOfOneLine {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        if self.bytes.contains(&b'\n') {
-            return Err(io::ErrorKind::BrokenPipe.into());
-        }
-        self.bytes.extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
-
-fn signal_session(world: &World, display: DiscoveryDisplay) -> String {
-    let scanner = FakeScanner::seeing(world.nearby.clone());
-    let connector = FakeConnector { device: None, connected_at: None };
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let outcome = block_on(run_with_display(
-        Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
-        &scanner,
-        &connector,
-        &FixedClock::showing("2026-01-02 03:04:05"),
-        &mut stdout,
-        display,
-        &mut stderr,
-        &mut NoProgress,
-    ));
-    assert!(outcome.success, "{}", String::from_utf8_lossy(&stderr));
-    String::from_utf8(stdout).unwrap()
-}
-
-/// Replay the cursor movements and line clears used by discovery.
-fn screen(output: &str) -> Vec<String> {
-    let mut lines = vec![String::new()];
-    let mut row = 0_usize;
-    let mut column = 0_usize;
-    let mut bytes = output.bytes();
-    while let Some(byte) = bytes.next() {
-        match byte {
-            b'\x1b' => {
-                assert_eq!(bytes.next(), Some(b'['));
-                let mut number = 0_usize;
-                let command = loop {
-                    let byte = bytes.next().expect("complete escape sequence");
-                    if byte.is_ascii_digit() {
-                        number = number * 10 + usize::from(byte - b'0');
-                    } else {
-                        break byte;
-                    }
-                };
-                match command {
-                    b'A' => row -= number,
-                    b'B' => row += number,
-                    b'K' => {
-                        assert_eq!(number, 2);
-                        lines[row].clear();
-                    }
-                    _ => panic!("unexpected escape command"),
-                }
-            }
-            b'\r' => column = 0,
-            b'\n' => {
-                row += 1;
-                column = 0;
-                if row == lines.len() {
-                    lines.push(String::new());
-                }
-            }
-            byte => {
-                assert!(byte.is_ascii());
-                let line = &mut lines[row];
-                if column == line.len() {
-                    line.push(char::from(byte));
-                } else {
-                    line.replace_range(column..=column, &char::from(byte).to_string());
-                }
-                column += 1;
-            }
-        }
-    }
-    if lines.last().is_some_and(String::is_empty) {
-        lines.pop();
-    }
-    lines
 }
 
 pub(crate) fn steps(steps: &mut Steps<World>) {
@@ -160,7 +65,6 @@ pub(crate) fn steps(steps: &mut Steps<World>) {
     device_steps(steps);
     time_steps(steps);
     records_steps(steps);
-    discovery_output_steps(steps);
     session_steps(steps);
 }
 
@@ -170,16 +74,6 @@ fn is_ordinary_name(name: &str) -> bool {
 
 /// What is advertising nearby.
 fn nearby_steps(steps: &mut Steps<World>) {
-    steps.stimulus("One device advertises at -70 dBm, then at -55 dBm, then without a signal strength.", |mut world: World| {
-        world.nearby = [-70, -55]
-            .into_iter()
-            .map(|rssi| device_info_from_advertisement("AA:BB:CC:DD:EE:01", Some("BLE_Gamma:1234".to_owned()), Some(rssi)).unwrap())
-            .collect();
-        world
-            .nearby
-            .push(device_info_from_advertisement("AA:BB:CC:DD:EE:01", Some("BLE_Gamma:1234".to_owned()), None).unwrap());
-        Ok(world.needing_fake("Controlled advertisements"))
-    });
     steps.stimulus("These Bluetooth devices are advertising nearby:", |mut world: World, table: Vec<Vec<String>>| {
         if hardware() {
             // A real device can stand in for the example only when a lone, ordinary BSG-001 is advertising.
@@ -414,57 +308,8 @@ fn shape(session: &str) -> String {
     lines.join("\n")
 }
 
-/// What discovery shows while the scan runs, and how it ends when no one reads it any more.
-fn discovery_output_steps(steps: &mut Steps<World>) {
-    e2e_sensor(steps, "On a terminal, the screen ends up showing these lines:", |world: World, _expected: String| {
-        if hardware() {
-            return Err(skip("Controlled advertisements require fake Bluetooth surroundings".to_owned()));
-        }
-        let mut shown = screen(&signal_session(&world, DiscoveryDisplay::Terminal)).join("\n");
-        shown.push('\n');
-        Ok(shown)
-    });
-    e2e_sensor(
-        steps,
-        "If the reader stops after the first line, the scan ends at the next device it hears.",
-        |world: World| {
-            if hardware() {
-                return Err(skip("A reader that stops requires fake Bluetooth surroundings".to_owned()));
-            }
-            let scanner = FakeScanner::seeing(world.nearby.clone());
-            let mut stdout = ReaderOfOneLine::default();
-            let mut stderr = Vec::new();
-            let outcome = block_on(run_with_display(
-                Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
-                &scanner,
-                &FakeConnector { device: None, connected_at: None },
-                &FixedClock::showing("2026-01-02 03:04:05"),
-                &mut stdout,
-                DiscoveryDisplay::Redirected,
-                &mut stderr,
-                &mut NoProgress,
-            ));
-            assert!(outcome.success, "{}", String::from_utf8_lossy(&stderr));
-            assert_eq!(stdout.bytes, b"AA:BB:CC:DD:EE:01\tBLE_Gamma:1234\t-55 dBm\n");
-            assert_eq!(scanner.reported.get(), 2, "the scan ends at the second device");
-            Ok(())
-        },
-    );
-    e2e_sensor(steps, "On a terminal, its line ends up showing -55 dBm.", |world: World| {
-        if hardware() {
-            return Err(skip("Controlled signal changes require fake Bluetooth surroundings".to_owned()));
-        }
-        let output = signal_session(&world, DiscoveryDisplay::Terminal);
-        assert_eq!(screen(&output), vec!["AA:BB:CC:DD:EE:01\tBLE_Gamma:1234\t-55 dBm"]);
-        Ok(())
-    });
-    e2e_sensor(steps, "When output is redirected, the device is listed once with -70 dBm.", |world: World| {
-        if hardware() {
-            return Err(skip("Controlled signal changes require fake Bluetooth surroundings".to_owned()));
-        }
-        assert_eq!(signal_session(&world, DiscoveryDisplay::Redirected), "AA:BB:CC:DD:EE:01\tBLE_Gamma:1234\t-70 dBm\n");
-        Ok(())
-    });
+/// What the tool shows in a terminal, and what it writes to the device.
+fn session_steps(steps: &mut Steps<World>) {
     e2e_sensor(
         steps,
         "The device is printed and flushed before the scan ends, and a repeated advertisement does not print it again.",
@@ -480,13 +325,12 @@ fn discovery_output_steps(steps: &mut Steps<World>) {
             let cli = Cli::try_parse_from(["bsg-001", "discover"]).unwrap();
             let mut stderr = Vec::new();
             let connector = FakeConnector { device: None, connected_at: None };
-            let outcome = block_on(run_with_display(
+            let outcome = block_on(run_with_output(
                 cli,
                 &scanner,
                 &connector,
                 &FixedClock::showing("2026-01-02 03:04:05"),
                 &mut output,
-                DiscoveryDisplay::Redirected,
                 &mut stderr,
                 &mut NoProgress,
             ));
@@ -495,10 +339,6 @@ fn discovery_output_steps(steps: &mut Steps<World>) {
             Ok(())
         },
     );
-}
-
-/// What the tool shows in a terminal, and what it writes to the device.
-fn session_steps(steps: &mut Steps<World>) {
     e2e_sensor(steps, "Here is the terminal session:", |world: World, expected: String| {
         let command = expected.lines().next().unwrap_or_default();
         let arguments = command
