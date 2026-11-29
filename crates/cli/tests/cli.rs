@@ -1,6 +1,7 @@
 #[path = "support/fakes.rs"]
 mod fakes;
 
+use std::ops::ControlFlow;
 use std::time::Duration;
 
 use bsg_001::adapters::cli::{Cli, Command, NoProgress, format_device, format_progress, refusal, run, run_with_output, write_result};
@@ -67,8 +68,8 @@ struct FailingScanner;
 
 impl DeviceScanner for FailingScanner {
     #[allow(clippy::unused_async_trait_impl, reason = "the fake fails immediately")]
-    async fn discover(&self, _: Duration, report: &mut impl FnMut(DeviceInfo)) -> Result<(), PortError> {
-        report(device(Some("BLE_Gamma:1234"), Some(-55)));
+    async fn discover(&self, _: Duration, report: &mut impl FnMut(DeviceInfo) -> ControlFlow<()>) -> Result<(), PortError> {
+        let _ = report(device(Some("BLE_Gamma:1234"), Some(-55)));
         Err(std::io::Error::other("scan failed").into())
     }
 }
@@ -198,4 +199,36 @@ fn draws_a_progress_bar_that_fills_with_the_records_downloaded() {
     assert_eq!(format_progress(0, 1440), format!("[{}] 0 of 1440 records", " ".repeat(30)));
     assert_eq!(format_progress(720, 1440), format!("[{}{}] 720 of 1440 records", "#".repeat(15), " ".repeat(15)));
     assert_eq!(format_progress(1440, 1440), format!("[{}] 1440 of 1440 records", "#".repeat(30)));
+}
+
+struct FullDisk;
+
+impl std::io::Write for FullDisk {
+    fn write(&mut self, _bytes: &[u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::other("disk full"))
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn stops_the_scan_when_the_output_cannot_be_written() {
+    let mut other = device(Some("BLE_Gamma:5678"), Some(-60));
+    other.address = DeviceAddress::new("other-address").unwrap();
+    let scanner = FakeScanner::seeing(vec![device(Some("BLE_Gamma:1234"), Some(-55)), other]);
+    let mut stderr = Vec::new();
+    let outcome = Runtime::new().unwrap().block_on(run_with_output(
+        Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
+        &scanner,
+        &FakeConnector { device: None, connected_at: None },
+        &FixedClock::showing("2026-01-02 03:04:05"),
+        &mut FullDisk,
+        &mut stderr,
+        &mut NoProgress,
+    ));
+    assert!(!outcome.success);
+    assert_eq!(stderr, b"Error: disk full\n");
+    assert_eq!(scanner.reported.get(), 1);
 }

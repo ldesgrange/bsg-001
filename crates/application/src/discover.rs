@@ -3,6 +3,7 @@
 use alloc::vec::Vec;
 use core::error::Error;
 use core::fmt::{self, Display, Formatter};
+use core::ops::ControlFlow;
 use core::time::Duration;
 
 use crate::ports::{DeviceScanner, PortError};
@@ -33,7 +34,8 @@ impl Error for DiscoveryError {
 }
 
 /// Report each matching device as soon as it is seen.
-pub async fn discover_each_device(scanner: &impl DeviceScanner, scan_duration: Duration, report: &mut impl FnMut(DeviceInfo)) -> Result<(), DiscoveryError> {
+/// The scan ends early when `report` asks it to stop.
+pub async fn discover_each_device(scanner: &impl DeviceScanner, scan_duration: Duration, report: &mut impl FnMut(DeviceInfo) -> ControlFlow<()>) -> Result<(), DiscoveryError> {
     if scan_duration.is_zero() {
         return Err(DiscoveryError::InvalidScanDuration);
     }
@@ -42,8 +44,9 @@ pub async fn discover_each_device(scanner: &impl DeviceScanner, scan_duration: D
         .discover(scan_duration, &mut |device| {
             if device.is_bsg_001() && !seen.contains(&device.address) {
                 seen.push(device.address.clone());
-                report(device);
+                return report(device);
             }
+            ControlFlow::Continue(())
         })
         .await
         .map_err(DiscoveryError::Scan)

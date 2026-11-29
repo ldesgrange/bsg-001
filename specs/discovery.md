@@ -36,6 +36,20 @@ These Bluetooth devices are advertising nearby:
 The device is printed and flushed before the scan ends, and a repeated advertisement does not print it again.
 You can stop the scan with Ctrl-C once you have the information you need.
 
+## When the output is no longer read
+
+When the program reading the output stops reading, as `head -n 1` does, the scan stops too.
+
+These Bluetooth devices are advertising nearby:
+
+| address | name | RSSI |
+| --- | --- | --- |
+| AA:BB:CC:DD:EE:01 | BLE_Gamma:1234 | -55 |
+| AA:BB:CC:DD:EE:02 | BLE_Gamma:5678 | -60 |
+| AA:BB:CC:DD:EE:03 | BLE_Gamma:9ABC | -65 |
+
+If the reader stops after the first line, the scan ends at the next device it hears.
+
 ## When no device is found
 
 No Bluetooth device is advertising nearby.

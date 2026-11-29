@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::ControlFlow;
 use std::rc::Rc;
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -130,7 +131,12 @@ pub(crate) fn real_device() -> Result<&'static (String, String), HandlerError> {
         return Ok(device);
     }
     let mut devices = Vec::new();
-    block_on(discover_each_device(&BtleplugDeviceScanner, Duration::from_secs(20), &mut |device| devices.push(device))).map_err(|error| HandlerError::new(error.to_string()))?;
+    block_on(discover_each_device(&BtleplugDeviceScanner, Duration::from_secs(20), &mut |device| {
+        devices.push(device);
+        // One device is enough: the scan need not wait for others.
+        ControlFlow::Break(())
+    }))
+    .map_err(|error| HandlerError::new(error.to_string()))?;
     let device = devices.first().ok_or_else(|| HandlerError::new("No BSG-001 was discovered nearby."))?;
     Ok(DEVICE.get_or_init(|| (device.address.to_string(), device.name.as_ref().map_or_else(String::new, ToString::to_string))))
 }
