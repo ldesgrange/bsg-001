@@ -13,7 +13,8 @@ When you implement a feature or fix a bug, you must:
 
 1. Write or update a `*.md` oath before touching production code. 
    The oath describes the behaviour in plain English with concrete examples.
-2. Write or update the matching step definitions in `tests/oaths.rs`.
+2. Write or update the matching step definitions in `tests/oaths/`.
+   Varar gives each file of step definitions its own world, so a step that reads or changes the world belongs in `tests/oaths/sessions.rs`.
 3. Run the Varar suite and read the failures.
 4. Implement the production code in small steps, running the suite after each step.
 5. When the suite is green and you believe the feature is complete, stop and summarise what you changed.
