@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::ControlFlow;
 use std::rc::Rc;
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -134,6 +135,7 @@ pub(crate) fn real_device() -> Result<&'static (String, String), HandlerError> {
         if let DiscoveryEvent::Found(device) = event {
             devices.push(device);
         }
+        ControlFlow::Continue(())
     }))
     .map_err(|error| HandlerError::new(error.to_string()))?;
     let device = devices.first().ok_or_else(|| HandlerError::new("No BSG-001 was discovered nearby."))?;

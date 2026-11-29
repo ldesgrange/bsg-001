@@ -13,11 +13,7 @@ use clap::Parser;
 async fn main() -> ExitCode {
     let cli = Cli::parse().with_environment(|variable| std::env::var(variable).ok());
     let (scanner, mut stderr, mut stdout) = (BtleplugDeviceScanner, std::io::stderr(), std::io::stdout().lock());
-    let display = if stdout.is_terminal() {
-        DiscoveryDisplay::Terminal
-    } else {
-        DiscoveryDisplay::Redirected
-    };
+    let display = DiscoveryDisplay::for_output(stdout.is_terminal(), std::env::var("TERM").ok().as_deref());
     // A progress bar is for a person watching a terminal, not for a file or another program.
     let outcome = if stderr.is_terminal() {
         run_with_display(

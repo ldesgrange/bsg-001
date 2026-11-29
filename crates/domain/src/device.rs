@@ -151,11 +151,13 @@ impl DeviceInfo {
     }
 
     /// Merge known values from a later advertisement of the same device.
+    ///
+    /// A later name replaces the known one only if it still identifies a BSG-001, so a shortened name does not hide the device.
     #[must_use]
     pub fn updated_by(&self, later: &Self) -> Self {
         Self {
             address: self.address.clone(),
-            name: later.name.clone().or_else(|| self.name.clone()),
+            name: later.name.clone().filter(DeviceName::identifies_bsg_001).or_else(|| self.name.clone()),
             rssi: later.rssi.or(self.rssi),
         }
     }

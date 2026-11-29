@@ -3,6 +3,7 @@
 use alloc::vec::Vec;
 use core::error::Error;
 use core::fmt::{self, Display, Formatter};
+use core::ops::ControlFlow;
 use core::time::Duration;
 
 use crate::ports::{DeviceScanner, PortError};
@@ -40,7 +41,8 @@ pub enum DiscoveryEvent {
 }
 
 /// Report each matching device as soon as it is seen and whenever its known details change.
-pub async fn discover_each_device(scanner: &impl DeviceScanner, scan_duration: Duration, report: &mut impl FnMut(DiscoveryEvent)) -> Result<(), DiscoveryError> {
+/// The scan ends early when `report` asks it to stop.
+pub async fn discover_each_device(scanner: &impl DeviceScanner, scan_duration: Duration, report: &mut impl FnMut(DiscoveryEvent) -> ControlFlow<()>) -> Result<(), DiscoveryError> {
     if scan_duration.is_zero() {
         return Err(DiscoveryError::InvalidScanDuration);
     }
@@ -49,13 +51,16 @@ pub async fn discover_each_device(scanner: &impl DeviceScanner, scan_duration: D
         .discover(scan_duration, &mut |device| {
             if let Some(index) = seen.iter().position(|known| known.address == device.address) {
                 let updated = seen[index].updated_by(&device);
-                if updated != seen[index] {
-                    seen[index] = updated.clone();
-                    report(DiscoveryEvent::Changed { index, device: updated });
+                if updated == seen[index] {
+                    return ControlFlow::Continue(());
                 }
+                seen[index] = updated.clone();
+                report(DiscoveryEvent::Changed { index, device: updated })
             } else if device.is_bsg_001() {
                 seen.push(device.clone());
-                report(DiscoveryEvent::Found(device));
+                report(DiscoveryEvent::Found(device))
+            } else {
+                ControlFlow::Continue(())
             }
         })
         .await

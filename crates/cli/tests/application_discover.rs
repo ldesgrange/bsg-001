@@ -1,6 +1,7 @@
 #[path = "support/fakes.rs"]
 mod fakes;
 
+use std::ops::ControlFlow;
 use std::time::Duration;
 
 use bsg_001_application::{DiscoveryEvent, discover_each_device};
@@ -27,7 +28,10 @@ fn returns_only_devices_identified_as_bsg_001() {
     let mut result = Vec::new();
     Runtime::new()
         .unwrap()
-        .block_on(discover_each_device(&scanner, Duration::from_millis(100), &mut |device| result.push(device)))
+        .block_on(discover_each_device(&scanner, Duration::from_millis(100), &mut |device| {
+            result.push(device);
+            ControlFlow::Continue(())
+        }))
         .unwrap();
 
     assert_eq!(result, vec![DiscoveryEvent::Found(device(Some("BLE_Gamma:1234")))]);
@@ -40,7 +44,10 @@ fn reports_a_device_when_a_later_advertisement_gives_its_name() {
     let mut result = Vec::new();
     Runtime::new()
         .unwrap()
-        .block_on(discover_each_device(&scanner, Duration::from_millis(100), &mut |device| result.push(device)))
+        .block_on(discover_each_device(&scanner, Duration::from_millis(100), &mut |device| {
+            result.push(device);
+            ControlFlow::Continue(())
+        }))
         .unwrap();
     assert_eq!(result, vec![DiscoveryEvent::Found(device(Some("BLE_Gamma:1234")))]);
 }
@@ -59,7 +66,10 @@ fn reports_only_changes_to_merged_information_in_original_discovery_order() {
     let mut events = Vec::new();
     Runtime::new()
         .unwrap()
-        .block_on(discover_each_device(&scanner, Duration::from_secs(1), &mut |event| events.push(event)))
+        .block_on(discover_each_device(&scanner, Duration::from_secs(1), &mut |event| {
+            events.push(event);
+            ControlFlow::Continue(())
+        }))
         .unwrap();
     assert_eq!(
         events,
@@ -72,13 +82,25 @@ fn reports_only_changes_to_merged_information_in_original_discovery_order() {
 }
 
 #[test]
+fn ends_the_scan_when_the_report_asks_to_stop() {
+    let mut other = device(Some("BLE_Gamma:5678"));
+    other.address = DeviceAddress::new("other-address").unwrap();
+    let scanner = FakeScanner::seeing(vec![device(Some("BLE_Gamma:1234")), other.clone(), other]);
+    Runtime::new()
+        .unwrap()
+        .block_on(discover_each_device(&scanner, Duration::from_secs(1), &mut |_| ControlFlow::Break(())))
+        .unwrap();
+    assert_eq!(scanner.reported.get(), 1);
+}
+
+#[test]
 fn rejects_a_zero_scan_duration() {
     let scanner = FakeScanner::seeing(vec![]);
 
     assert_eq!(
         Runtime::new()
             .unwrap()
-            .block_on(discover_each_device(&scanner, Duration::ZERO, &mut |_| {}))
+            .block_on(discover_each_device(&scanner, Duration::ZERO, &mut |_| ControlFlow::Continue(())))
             .unwrap_err()
             .to_string(),
         "Scan timeout must be greater than zero."

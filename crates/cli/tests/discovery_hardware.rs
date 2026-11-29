@@ -1,3 +1,4 @@
+use std::ops::ControlFlow;
 use std::time::Duration;
 
 use bsg_001::adapters::bluetooth::BtleplugDeviceScanner;
@@ -14,6 +15,7 @@ fn discovers_a_bsg_001_with_real_bluetooth() {
             if let DiscoveryEvent::Found(device) = event {
                 devices.push(device);
             }
+            ControlFlow::Continue(())
         }))
         .expect("the Bluetooth scan succeeds");
     assert!(!devices.is_empty(), "No BSG-001 was discovered.");
