@@ -64,6 +64,7 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
   Do not add a dependency to either crate; `mise run architecture` checks them against the allow list in each crate's `deny.toml`, and fails if you do.
   Both crates are `#![no_std]`, so they cannot use infrastructure through the standard library either, such as the system clock, threads, files or the network: use `core` and `alloc`, and do not add `extern crate std`.
 - Keep Bluetooth access behind application ports.
+  The device port carries the device's frames: the protocol is domain knowledge (`crates/domain/src/protocol.rs`), so the Bluetooth adapter only moves bytes and the oaths check the frames against the fakes.
   Unit tests must use fakes/mocks and must not require Bluetooth hardware; mark hardware tests `#[ignore]` so they run only on explicit opt-in.
 - Identify BSG-001 devices from an advertised name beginning with `BLE_Gamma`.
   Each device has a random address that never changes, so the address selects a device once it has been discovered.
