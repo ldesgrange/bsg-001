@@ -3,6 +3,7 @@
 use std::error::Error;
 use std::fmt::Write as _;
 use std::io::Write as _;
+use std::ops::ControlFlow;
 use std::time::Duration;
 
 use clap::{Args, Parser, Subcommand};
@@ -287,8 +288,15 @@ async fn execute(
             let mut write_error = None;
             let result = discover_each_device(scanner, scan_duration, &mut |device| {
                 found = true;
-                if write_error.is_none() {
-                    write_error = write_result(stdout, &format!("{}\n", format_device(&device))).err();
+                let line = format!("{}\n", format_device(&device));
+                match stdout.write_all(line.as_bytes()).and_then(|()| stdout.flush()) {
+                    Ok(()) => ControlFlow::Continue(()),
+                    // The reader stopped reading, as `head` does: no one is left to show devices to.
+                    Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => ControlFlow::Break(()),
+                    Err(error) => {
+                        write_error = Some(error);
+                        ControlFlow::Break(())
+                    }
                 }
             })
             .await;

@@ -4,6 +4,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
+use std::ops::ControlFlow;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -58,6 +59,8 @@ pub struct FakeScanner {
     devices: Vec<DeviceInfo>,
     pub calls: Cell<usize>,
     pub scan_duration: Cell<Option<Duration>>,
+    /// How many advertisements were reported before the scan ended.
+    pub reported: Cell<usize>,
 }
 
 impl FakeScanner {
@@ -66,16 +69,20 @@ impl FakeScanner {
             devices,
             calls: Cell::new(0),
             scan_duration: Cell::new(None),
+            reported: Cell::new(0),
         }
     }
 }
 
 impl DeviceScanner for FakeScanner {
-    async fn discover(&self, scan_duration: Duration, report: &mut impl FnMut(DeviceInfo)) -> Result<(), PortError> {
+    async fn discover(&self, scan_duration: Duration, report: &mut impl FnMut(DeviceInfo) -> ControlFlow<()>) -> Result<(), PortError> {
         self.calls.set(self.calls.get() + 1);
         self.scan_duration.set(Some(scan_duration));
         for device in &self.devices {
-            report(device.clone());
+            self.reported.set(self.reported.get() + 1);
+            if report(device.clone()).is_break() {
+                break;
+            }
         }
         Ok(())
     }

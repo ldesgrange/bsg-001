@@ -4,6 +4,7 @@ use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::error::Error;
 use core::future::Future;
+use core::ops::ControlFlow;
 use core::time::Duration;
 
 use bsg_001_domain::logging::ClockTime;
@@ -14,7 +15,8 @@ use bsg_001_domain::{DeviceAddress, DeviceInfo};
 pub type PortError = Box<dyn Error + Send + Sync>;
 
 pub trait DeviceScanner {
-    fn discover(&self, scan_duration: Duration, report: &mut impl FnMut(DeviceInfo)) -> impl Future<Output = Result<(), PortError>>;
+    /// Report each advertisement heard, until the scan has lasted `scan_duration` or `report` asks it to stop.
+    fn discover(&self, scan_duration: Duration, report: &mut impl FnMut(DeviceInfo) -> ControlFlow<()>) -> impl Future<Output = Result<(), PortError>>;
 }
 
 /// A connection to one device, over which frames are exchanged.
