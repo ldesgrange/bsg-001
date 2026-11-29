@@ -1,0 +1,80 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 publishes that version: bump `version` in Cargo.toml first, and tag the commit that bumps it.
+on:
+  push:
+    tags:
+      - "v*"
+
+# A release waits for the one in progress instead of cancelling it, and no release is skipped.
+concurrency:
+  group: release
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and publish the release
+    # The oldest supported runner, so the binary links against an older glibc and runs on older distributions too.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # To create the release.
+      id-token: write # To sign the provenance attestation.
+      attestations: write # To store it.
+    env:
+      MISE_DISABLE_TOOLS: pre-commit,opencode,claude-code
+      TAG: ${{ github.ref_name }}
+    steps:
+      # Actions are pinned to a commit, with the release it belongs to as a comment.
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the toolchain with mise
+        uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          minimum_release_age: 3d
+          # A release builds from a clean slate: no cache could slip anything into the published binary.
+          cache: false
+
+      - name: Check that the tag names the version in Cargo.toml
+        shell: bash
+        run: |
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "bsg-001") | .version')
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag $TAG does not match the version $version in Cargo.toml."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # A version is published only if every check and every executable specification passes.
+      - name: Run the checks and the executable specifications
+        run: mise run check
+
+      - name: Build the command line
+        run: mise run build
+
+      - name: Package the binary with its checksum
+        run: |
+          name="bsg-001-$VERSION-x86_64-unknown-linux-gnu"
+          mkdir "$name"
+          cp target/release/bsg-001 LICENSE README.md "$name/"
+          tar --create --gzip --file "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+          echo "ARCHIVE=$name.tar.gz" >> "$GITHUB_ENV"
+
+      # Anyone can then check where the archive comes from with `gh attestation verify <archive> --repo <owner>/<repo>`.
+      - name: Attest the provenance of the archive
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ env.ARCHIVE }}
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" "$ARCHIVE" "$ARCHIVE.sha256" --verify-tag --title "$TAG" --generate-notes

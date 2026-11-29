@@ -41,6 +41,22 @@ Show how a device is set up to record its measurements, and how many records it 
 cargo run -- logging --address AA:BB:CC:DD:EE:FF
 ```
 
+### Build and release
+
+`mise run build` builds the command line as `target/release/bsg-001`.
+
+Each release on GitHub has a Linux x86_64 archive of the binary, with its SHA-256 checksum and a provenance attestation.
+On Linux, the binary talks to Bluetooth through BlueZ, which must be running.
+To publish a version, set `version` in the root `Cargo.toml`, commit, then tag that commit with the same version and push the tag:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The release workflow checks that the tag matches the version, runs `mise run check`, builds the binary and publishes the release.
+Check where a downloaded archive comes from with `gh attestation verify <archive> --repo ldesgrange/bsg-001`.
+
 ## Device manual and executable specifications
 
 Start with the [device manual](specs/index.md) for device behavior, protocol details, and tool usage.
