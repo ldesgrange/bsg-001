@@ -36,6 +36,14 @@ These Bluetooth devices are advertising nearby:
 The device is printed and flushed before the scan ends, and a repeated advertisement does not print it again.
 You can stop the scan with Ctrl-C once you have the information you need.
 
+## Watching the signal strength
+
+One device advertises at -70 dBm, then at -55 dBm, then without a signal strength.
+On a terminal, its line ends up showing -55 dBm.
+When output is redirected, the device is listed once with -70 dBm.
+
+Terminal lines wider than the screen may wrap and interfere with updates.
+
 ## When no device is found
 
 No Bluetooth device is advertising nearby.

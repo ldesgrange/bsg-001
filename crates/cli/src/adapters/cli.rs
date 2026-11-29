@@ -12,7 +12,7 @@ use bsg_001_application::read::read;
 use bsg_001_application::records::records;
 use bsg_001_application::run::{start, stop};
 use bsg_001_application::set_name::set_name;
-use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, discover_each_device, on_device};
+use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, DiscoveryEvent, discover_each_device, on_device};
 use bsg_001_domain::logging::{ClockTime, LoggingDuration, LoggingState, RecordTime, Run};
 use bsg_001_domain::reading::{Pulses, Reading};
 use bsg_001_domain::{DeviceAddress, DeviceInfo, DeviceLabel, DeviceValidationError};
@@ -224,27 +224,36 @@ pub async fn run(
     progress: &mut impl Progress,
 ) -> Outcome {
     let mut output = Vec::new();
-    let mut outcome = run_with_output(cli, scanner, connector, clock, &mut output, stderr, progress).await;
+    let mut outcome = run_with_display(cli, scanner, connector, clock, &mut output, DiscoveryDisplay::Redirected, stderr, progress).await;
     if !output.is_empty() {
         outcome.stdout = String::from_utf8(output).expect("discovery output is UTF-8");
     }
     outcome
 }
 
+/// How discovery presents changes to previously printed devices.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DiscoveryDisplay {
+    Terminal,
+    Redirected,
+}
+
 /// Run a command, writing discovery results as they arrive.
-pub async fn run_with_output(
+#[allow(clippy::too_many_arguments, reason = "the display mode belongs with the injected command ports")]
+pub async fn run_with_display(
     cli: Cli,
     scanner: &impl DeviceScanner,
     connector: &impl DeviceConnector,
     clock: &impl Clock,
     stdout: &mut impl std::io::Write,
+    display: DiscoveryDisplay,
     stderr: &mut impl std::io::Write,
     progress: &mut impl Progress,
 ) -> Outcome {
     let mut warn = |warning: String| {
         let _ = writeln!(stderr, "Warning: {warning}");
     };
-    let result = execute(cli.command, scanner, connector, clock, stdout, &mut warn, progress).await;
+    let result = execute(cli.command, scanner, connector, clock, (stdout, display), &mut warn, progress).await;
     match result {
         Ok(Printed::Streamed) => Outcome {
             stdout: String::new(),
@@ -277,18 +286,31 @@ async fn execute(
     scanner: &impl DeviceScanner,
     connector: &impl DeviceConnector,
     clock: &impl Clock,
-    stdout: &mut impl std::io::Write,
+    output: (&mut impl std::io::Write, DiscoveryDisplay),
     warn: &mut impl FnMut(String),
     progress: &mut impl Progress,
 ) -> Result<Printed, Box<dyn Error>> {
     Ok(match command {
         Command::Discover { scan_duration } => {
-            let mut found = false;
+            let (stdout, display) = output;
+            let mut found = 0_usize;
             let mut write_error = None;
-            let result = discover_each_device(scanner, scan_duration, &mut |device| {
-                found = true;
-                if write_error.is_none() {
-                    write_error = write_result(stdout, &format!("{}\n", format_device(&device))).err();
+            let result = discover_each_device(scanner, scan_duration, &mut |event| {
+                let text = match event {
+                    DiscoveryEvent::Found(device) => {
+                        found += 1;
+                        Some(format!("{}\n", format_device(&device)))
+                    }
+                    DiscoveryEvent::Changed { index, device } if display == DiscoveryDisplay::Terminal => {
+                        let distance = found - index;
+                        Some(format!("\x1b[{distance}A\r\x1b[2K{}\x1b[{distance}B\r", format_device(&device)))
+                    }
+                    DiscoveryEvent::Changed { .. } => None,
+                };
+                if let Some(text) = text
+                    && write_error.is_none()
+                {
+                    write_error = write_result(stdout, &text).err();
                 }
             })
             .await;
@@ -296,7 +318,7 @@ async fn execute(
                 return Err(error.into());
             }
             result?;
-            if found {
+            if found > 0 {
                 Printed::Streamed
             } else {
                 Printed::Notice("No BSG-001 devices found.".to_owned())

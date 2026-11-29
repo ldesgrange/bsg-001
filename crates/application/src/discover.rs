@@ -32,17 +32,30 @@ impl Error for DiscoveryError {
     }
 }
 
-/// Report each matching device as soon as it is seen.
-pub async fn discover_each_device(scanner: &impl DeviceScanner, scan_duration: Duration, report: &mut impl FnMut(DeviceInfo)) -> Result<(), DiscoveryError> {
+/// A newly found device or an update to a previously reported device.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum DiscoveryEvent {
+    Found(DeviceInfo),
+    Changed { index: usize, device: DeviceInfo },
+}
+
+/// Report each matching device as soon as it is seen and whenever its known details change.
+pub async fn discover_each_device(scanner: &impl DeviceScanner, scan_duration: Duration, report: &mut impl FnMut(DiscoveryEvent)) -> Result<(), DiscoveryError> {
     if scan_duration.is_zero() {
         return Err(DiscoveryError::InvalidScanDuration);
     }
-    let mut seen = Vec::new();
+    let mut seen: Vec<DeviceInfo> = Vec::new();
     scanner
         .discover(scan_duration, &mut |device| {
-            if device.is_bsg_001() && !seen.contains(&device.address) {
-                seen.push(device.address.clone());
-                report(device);
+            if let Some(index) = seen.iter().position(|known| known.address == device.address) {
+                let updated = seen[index].updated_by(&device);
+                if updated != seen[index] {
+                    seen[index] = updated.clone();
+                    report(DiscoveryEvent::Changed { index, device: updated });
+                }
+            } else if device.is_bsg_001() {
+                seen.push(device.clone());
+                report(DiscoveryEvent::Found(device));
             }
         })
         .await

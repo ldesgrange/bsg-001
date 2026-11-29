@@ -3,7 +3,7 @@ mod fakes;
 
 use std::time::Duration;
 
-use bsg_001::adapters::cli::{Cli, Command, NoProgress, format_device, format_progress, refusal, run, run_with_output, write_result};
+use bsg_001::adapters::cli::{Cli, Command, DiscoveryDisplay, NoProgress, format_device, format_progress, refusal, run, run_with_display, write_result};
 use bsg_001_application::{DeviceScanner, PortError};
 use bsg_001_domain::{DeviceAddress, DeviceInfo, DeviceName, Rssi};
 use clap::Parser;
@@ -29,12 +29,13 @@ fn renders_discovered_devices_as_tab_separated_lines() {
 
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let outcome = Runtime::new().unwrap().block_on(run_with_output(
+    let outcome = Runtime::new().unwrap().block_on(run_with_display(
         Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
         &scanner,
         &FakeConnector { device: None, connected_at: None },
         &FixedClock::showing("2026-01-02 03:04:05"),
         &mut stdout,
+        DiscoveryDisplay::Redirected,
         &mut stderr,
         &mut NoProgress,
     ));
@@ -49,18 +50,46 @@ fn reports_when_no_bsg_001_devices_are_found() {
 
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let outcome = Runtime::new().unwrap().block_on(run_with_output(
+    let outcome = Runtime::new().unwrap().block_on(run_with_display(
         Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
         &scanner,
         &FakeConnector { device: None, connected_at: None },
         &FixedClock::showing("2026-01-02 03:04:05"),
         &mut stdout,
+        DiscoveryDisplay::Redirected,
         &mut stderr,
         &mut NoProgress,
     ));
     assert!(outcome.success);
     assert_eq!(stdout, b"");
     assert_eq!(stderr, b"No BSG-001 devices found.\n");
+}
+
+#[test]
+fn terminal_updates_the_earlier_device_without_overwriting_the_later_one() {
+    let first = device(Some("BLE_Gamma:1234"), Some(-70));
+    let mut second = device(Some("BLE_Gamma:5678"), Some(-60));
+    second.address = DeviceAddress::new("second-address").unwrap();
+    let mut updated = first.clone();
+    updated.rssi = Some(Rssi::new(-55).unwrap());
+    let scanner = FakeScanner::seeing(vec![first, second, updated]);
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let outcome = Runtime::new().unwrap().block_on(run_with_display(
+        Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
+        &scanner,
+        &FakeConnector { device: None, connected_at: None },
+        &FixedClock::showing("2026-01-02 03:04:05"),
+        &mut stdout,
+        DiscoveryDisplay::Terminal,
+        &mut stderr,
+        &mut NoProgress,
+    ));
+    assert!(outcome.success);
+    assert_eq!(
+        stdout,
+        b"randomized-address\tBLE_Gamma:1234\t-70 dBm\nsecond-address\tBLE_Gamma:5678\t-60 dBm\n\x1b[2A\r\x1b[2Krandomized-address\tBLE_Gamma:1234\t-55 dBm\x1b[2B\r"
+    );
 }
 
 struct FailingScanner;
@@ -77,12 +106,13 @@ impl DeviceScanner for FailingScanner {
 fn reports_scan_failure_after_a_device_was_printed() {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let outcome = Runtime::new().unwrap().block_on(run_with_output(
+    let outcome = Runtime::new().unwrap().block_on(run_with_display(
         Cli::try_parse_from(["bsg-001", "discover"]).unwrap(),
         &FailingScanner,
         &FakeConnector { device: None, connected_at: None },
         &FixedClock::showing("2026-01-02 03:04:05"),
         &mut stdout,
+        DiscoveryDisplay::Redirected,
         &mut stderr,
         &mut NoProgress,
     ));

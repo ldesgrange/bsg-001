@@ -10,7 +10,7 @@ use bsg_001::adapters::bluetooth::BtleplugDeviceScanner;
 use bsg_001::adapters::cli::{Cli, NoProgress, run};
 use bsg_001::adapters::device_bluetooth::BluetoothConnector;
 use bsg_001::adapters::system_clock::SystemClock;
-use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, discover_each_device};
+use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, DiscoveryEvent, discover_each_device};
 use bsg_001_domain::{DeviceInfo, DeviceLabel};
 use clap::Parser;
 use tokio::runtime::Builder;
@@ -130,7 +130,12 @@ pub(crate) fn real_device() -> Result<&'static (String, String), HandlerError> {
         return Ok(device);
     }
     let mut devices = Vec::new();
-    block_on(discover_each_device(&BtleplugDeviceScanner, Duration::from_secs(20), &mut |device| devices.push(device))).map_err(|error| HandlerError::new(error.to_string()))?;
+    block_on(discover_each_device(&BtleplugDeviceScanner, Duration::from_secs(20), &mut |event| {
+        if let DiscoveryEvent::Found(device) = event {
+            devices.push(device);
+        }
+    }))
+    .map_err(|error| HandlerError::new(error.to_string()))?;
     let device = devices.first().ok_or_else(|| HandlerError::new("No BSG-001 was discovered nearby."))?;
     Ok(DEVICE.get_or_init(|| (device.address.to_string(), device.name.as_ref().map_or_else(String::new, ToString::to_string))))
 }

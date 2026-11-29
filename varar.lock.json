@@ -47,7 +47,7 @@
       ]
     },
     "specs/discovery.md": {
-      "sourceHash": "fnv1a:1eab51d7",
+      "sourceHash": "fnv1a:af6afec9",
       "examples": [
         {
           "name": "These Bluetooth devices are advertising nearby:",
@@ -66,64 +66,68 @@
           "line": 36
         },
         {
-          "name": "No Bluetooth device is advertising nearby. Here is the terminal session:",
+          "name": "One device advertises at -70 dBm, then at -55 dBm, then without a signal strength. On a terminal, its line ends up showing -55 dBm. When output is redirected, the device is listed once with -70 dBm",
           "line": 41
         },
         {
-          "name": "Nothing is printed on standard output",
+          "name": "No Bluetooth device is advertising nearby. Here is the terminal session:",
           "line": 49
         },
         {
+          "name": "Nothing is printed on standard output",
+          "line": 57
+        },
+        {
           "name": "Without `--timeout`, the scan lasts \"20\" seconds",
-          "line": 58
-        },
-        {
-          "name": "These Bluetooth devices are advertising nearby:",
-          "line": 60
-        },
-        {
-          "name": "Here is the terminal session:",
           "line": 66
         },
         {
           "name": "These Bluetooth devices are advertising nearby:",
-          "line": 81
+          "line": 68
         },
         {
           "name": "Here is the terminal session:",
-          "line": 93
+          "line": 74
         },
         {
           "name": "These Bluetooth devices are advertising nearby:",
-          "line": 116
+          "line": 89
         },
         {
           "name": "Here is the terminal session:",
+          "line": 101
+        },
+        {
+          "name": "These Bluetooth devices are advertising nearby:",
           "line": 124
         },
         {
-          "name": "These Bluetooth devices are advertising nearby:",
-          "line": 142
-        },
-        {
           "name": "Here is the terminal session:",
-          "line": 148
+          "line": 132
         },
         {
           "name": "These Bluetooth devices are advertising nearby:",
-          "line": 163
+          "line": 150
         },
         {
           "name": "Here is the terminal session:",
-          "line": 170
+          "line": 156
+        },
+        {
+          "name": "These Bluetooth devices are advertising nearby:",
+          "line": 171
+        },
+        {
+          "name": "Here is the terminal session:",
+          "line": 178
         },
         {
           "name": "Whether a device is seen depends on whether it was remembered and on what is reported during the scan",
-          "line": 188
+          "line": 196
         },
         {
           "name": "The tool checks each timeout and gives its verdict before scanning",
-          "line": 206
+          "line": 214
         }
       ]
     },
