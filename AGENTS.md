@@ -17,7 +17,8 @@ When you implement a feature or fix a bug, you must:
    Varar gives each file of step definitions its own world, so a step that reads or changes the world belongs in `crates/cli/tests/oaths/sessions.rs`.
 3. Run the Varar suite and read the failures.
 4. Implement the production code in small steps, running the suite after each step.
-5. When the suite is green and you believe the feature is complete, stop and summarise what you changed.
+5. When the suite is green and you believe the feature is complete, review your diff against the engineering principles below, especially what `mise run check` cannot enforce: logic in adapters that belongs in the application, primitives standing in for domain concepts, duplicated knowledge, code built for needs nobody has.
+   Fix what your change introduced, then stop and summarise what you changed, naming any deviation you kept and why.
    Do not refactor unrelated code.
 
 When several examples share a world state, write it once under its own heading and link to it — but keep the chain shallow: one level, two at the outside.
