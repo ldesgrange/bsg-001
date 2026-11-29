@@ -14,9 +14,9 @@ mise run check
 The tool is written in Rust and executes the oaths in `specs/` with Varar.
 
 The layers are crates of one Cargo workspace: `crates/domain`, `crates/application`, and the adapters with the command line at the root.
-The compiler keeps each layer to the dependencies its manifest declares, and `mise run architecture` checks that the domain depends on nothing and the application on the domain only.
+The compiler keeps each layer to the dependencies its manifest declares, and `mise run architecture` checks those dependencies against the allow list in each crate's `deny.toml`: the domain depends on nothing, and the application on the domain only.
 Calls to the standard library, such as the system clock, are not checked and require review.
-Formatting uses a 180-column target, and dependency auditing runs at pre-push or with `mise run audit`.
+Formatting uses a 180-column target, and dependency auditing (known vulnerabilities, licences and sources, configured in `deny.toml`) runs at pre-push or with `mise run audit`.
 
 ### Dependency cooldown
 
