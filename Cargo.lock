@@ -120,6 +120,8 @@ dependencies = [
 name = "bsg-001"
 version = "0.0.1"
 dependencies = [
+ "bsg-001-application",
+ "bsg-001-domain",
  "btleplug",
  "clap",
  "futures-util",
@@ -127,7 +129,6 @@ dependencies = [
  "libtest-mimic",
  "pulldown-cmark",
  "serde_json",
- "syn 3.0.10",
  "tokio",
  "uuid",
  "varar",
@@ -136,6 +137,17 @@ dependencies = [
  "varar-core",
  "varar-runner",
 ]
+
+[[package]]
+name = "bsg-001-application"
+version = "0.0.1"
+dependencies = [
+ "bsg-001-domain",
+]
+
+[[package]]
+name = "bsg-001-domain"
+version = "0.0.1"
 
 [[package]]
 name = "btleplug"

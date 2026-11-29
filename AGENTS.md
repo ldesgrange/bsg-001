@@ -27,7 +27,8 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
 
 ## Workflow
 
-- The tool is written in Rust, and the crate is at the repository root.
+- The tool is written in Rust, as a Cargo workspace: one crate per layer.
+  The domain is in `crates/domain`, the application in `crates/application`, and the adapters and the command line in the root package.
   `mise.toml` provisions the Rust toolchain.
 - Use `mise run <task>` for repository operations.
   Run `mise install` after cloning; it also downloads the crates and registers the pre-commit and pre-push hooks.
@@ -57,7 +58,9 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
 ## Architecture and testing
 
 - Preserve the enforced dependency direction: `adapters -> application -> domain`.
-  Domain and application code must not use btleplug, clap, or other infrastructure.
+  The crates' manifests enforce it: the domain crate has no dependencies and the application crate depends on the domain only.
+  Do not add a dependency to either crate; `mise run architecture` fails if you do.
+  Domain and application code must not use infrastructure through the standard library either, such as the system clock, threads, files or the network.
 - Keep Bluetooth access behind application ports.
   Unit tests must use fakes/mocks and must not require Bluetooth hardware; mark hardware tests `#[ignore]` so they run only on explicit opt-in.
 - Identify BSG-001 devices from an advertised name beginning with `BLE_Gamma`.

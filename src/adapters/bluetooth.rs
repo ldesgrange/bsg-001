@@ -10,8 +10,8 @@ use btleplug::api::{Central, CentralEvent, Manager as _, Peripheral as _, Periph
 use btleplug::platform::{Adapter, Manager, Peripheral};
 use futures_util::StreamExt;
 
-use crate::application::{DeviceScanner, PortError};
-use crate::domain::{DeviceAddress, DeviceInfo, DeviceName, DeviceValidationError, Rssi};
+use bsg_001_application::{DeviceScanner, PortError};
+use bsg_001_domain::{DeviceAddress, DeviceInfo, DeviceName, DeviceValidationError, Rssi};
 
 /// Scans with the host's first Bluetooth adapter.
 pub struct BtleplugDeviceScanner;

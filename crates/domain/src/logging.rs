@@ -2,8 +2,8 @@
 
 use std::fmt::{self, Display, Formatter};
 
-use crate::domain::protocol::{ProtocolError, decode_number};
-use crate::domain::reading::{DoseRate, write_elapsed};
+use crate::protocol::{ProtocolError, decode_number};
+use crate::reading::{DoseRate, write_elapsed};
 
 /// How many days a run records for; zero days means the device measures without recording.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

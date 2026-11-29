@@ -4,8 +4,8 @@ use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::time::Duration;
 
-use crate::application::ports::{DeviceScanner, PortError};
-use crate::domain::DeviceInfo;
+use crate::ports::{DeviceScanner, PortError};
+use bsg_001_domain::DeviceInfo;
 
 #[derive(Debug)]
 pub enum DiscoveryError {

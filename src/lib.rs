@@ -1,5 +1,3 @@
-//! Domain and application behavior for BSG-001 devices, and the adapters that connect them to Bluetooth and the command line.
+//! The adapters that connect the BSG-001 domain and application crates to Bluetooth and the command line.
 
 pub mod adapters;
-pub mod application;
-pub mod domain;

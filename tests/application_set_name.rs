@@ -1,10 +1,10 @@
 #[path = "support/fakes.rs"]
 mod fakes;
 
-use bsg_001::application::OperationError;
-use bsg_001::application::set_name::set_name;
-use bsg_001::domain::DeviceLabel;
-use bsg_001::domain::protocol::Opcode;
+use bsg_001_application::OperationError;
+use bsg_001_application::set_name::set_name;
+use bsg_001_domain::DeviceLabel;
+use bsg_001_domain::protocol::Opcode;
 use fakes::FakeDevice;
 
 const ADDRESS: &str = "AA:BB:CC:DD:EE:FF";

@@ -3,7 +3,7 @@
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 
-use crate::application::ports::PortError;
+use crate::ports::PortError;
 
 #[derive(Debug)]
 pub enum OperationError {

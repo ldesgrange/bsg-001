@@ -1,11 +1,11 @@
 //! Starting and stopping a run.
 
-use crate::application::OperationError;
-use crate::application::logging::logging_state;
-use crate::application::ports::{Clock, DeviceTransport};
-use crate::application::read::read;
-use crate::domain::logging::{LoggingDuration, LoggingState};
-use crate::domain::protocol::{Opcode, command_frame};
+use crate::OperationError;
+use crate::logging::logging_state;
+use crate::ports::{Clock, DeviceTransport};
+use crate::read::read;
+use bsg_001_domain::logging::{LoggingDuration, LoggingState};
+use bsg_001_domain::protocol::{Opcode, command_frame};
 
 const START: u8 = 1;
 const STOP: u8 = 0;

@@ -2,7 +2,7 @@
 
 use std::fmt::{self, Display, Formatter};
 
-use crate::domain::protocol::{ProtocolError, decode_number};
+use crate::protocol::{ProtocolError, decode_number};
 
 /// How long the device has been measuring.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

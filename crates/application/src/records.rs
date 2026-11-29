@@ -1,11 +1,11 @@
 //! Downloading the records a device holds.
 
-use crate::application::OperationError;
-use crate::application::logging::logging_state;
-use crate::application::ports::DeviceTransport;
-use crate::application::ports::PortError;
-use crate::domain::logging::{Download, Run};
-use crate::domain::protocol::{Opcode, command_frame};
+use crate::OperationError;
+use crate::logging::logging_state;
+use crate::ports::DeviceTransport;
+use crate::ports::PortError;
+use bsg_001_domain::logging::{Download, Run};
+use bsg_001_domain::protocol::{Opcode, command_frame};
 
 const ATTEMPTS: usize = 3;
 

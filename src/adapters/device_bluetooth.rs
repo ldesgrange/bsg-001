@@ -9,9 +9,9 @@ use futures_util::{Stream, StreamExt};
 use uuid::Uuid;
 
 use crate::adapters::bluetooth::{first_adapter, scan};
-use crate::application::{DeviceConnector, DeviceTransport, PortError};
-use crate::domain::DeviceAddress;
-use crate::domain::protocol::Opcode;
+use bsg_001_application::{DeviceConnector, DeviceTransport, PortError};
+use bsg_001_domain::DeviceAddress;
+use bsg_001_domain::protocol::Opcode;
 
 const SERVICE: Uuid = Uuid::from_u128(0x0000_1523_1212_efde_1523_785f_eabc_d123);
 const COMMAND: Uuid = Uuid::from_u128(0x0000_1524_1212_efde_1523_785f_eabc_d123);

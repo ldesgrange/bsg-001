@@ -13,8 +13,9 @@ mise run check
 
 The tool is written in Rust and executes the oaths in `specs/` with Varar.
 
-The checks enforce domain and application boundaries by inspecting parsed source paths, not by separating the layers into compiler-enforced crates.
-Macro-generated references, aliases resolved across items, and dependencies not listed in the architecture check may evade detection and require review.
+The layers are crates of one Cargo workspace: `crates/domain`, `crates/application`, and the adapters with the command line at the root.
+The compiler keeps each layer to the dependencies its manifest declares, and `mise run architecture` checks that the domain depends on nothing and the application on the domain only.
+Calls to the standard library, such as the system clock, are not checked and require review.
 Formatting uses a 180-column target, and dependency auditing runs at pre-push or with `mise run audit`.
 
 ### Dependency cooldown

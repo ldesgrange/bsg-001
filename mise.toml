@@ -23,18 +23,18 @@ postinstall = "cargo fetch --locked"
 [tasks.format-check]
 description = "Check formatting without modifying files"
 hide = true
-run = "cargo fmt --check"
+run = "cargo fmt --all --check"
 
 [tasks.format]
 description = "Format source files"
-run = "cargo fmt"
+run = "cargo fmt --all"
 
 [tasks.lint]
 description = "Run lint checks"
 run = "cargo clippy --locked --all-targets -- -D warnings"
 
 [tasks.architecture]
-description = "Check layer boundaries"
+description = "Check that the domain and application crates depend on nothing they must not"
 run = "cargo test --locked --test architecture"
 
 [tasks.tests]

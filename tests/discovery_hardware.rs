@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use bsg_001::adapters::bluetooth::BtleplugDeviceScanner;
-use bsg_001::application::discover_devices;
+use bsg_001_application::discover_devices;
 use tokio::runtime::Runtime;
 
 #[test]

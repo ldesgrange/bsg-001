@@ -7,15 +7,15 @@ use std::time::Duration;
 
 use clap::{Args, Parser, Subcommand};
 
-use crate::application::logging::logging_state;
-use crate::application::read::read;
-use crate::application::records::records;
-use crate::application::run::{start, stop};
-use crate::application::set_name::set_name;
-use crate::application::{Clock, DeviceConnector, DeviceScanner, DiscoveryError, discover_devices, on_device};
-use crate::domain::logging::{ClockTime, LoggingDuration, LoggingState, RecordTime, Run};
-use crate::domain::reading::{Pulses, Reading};
-use crate::domain::{DeviceAddress, DeviceInfo, DeviceLabel, DeviceValidationError};
+use bsg_001_application::logging::logging_state;
+use bsg_001_application::read::read;
+use bsg_001_application::records::records;
+use bsg_001_application::run::{start, stop};
+use bsg_001_application::set_name::set_name;
+use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, DiscoveryError, discover_devices, on_device};
+use bsg_001_domain::logging::{ClockTime, LoggingDuration, LoggingState, RecordTime, Run};
+use bsg_001_domain::reading::{Pulses, Reading};
+use bsg_001_domain::{DeviceAddress, DeviceInfo, DeviceLabel, DeviceValidationError};
 
 #[derive(Parser)]
 #[command(name = "bsg-001", about = "Tools for the FTLab Wireless Smart Geiger BSG-001.")]

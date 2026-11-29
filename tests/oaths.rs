@@ -18,16 +18,16 @@ use bsg_001::adapters::bluetooth::{BtleplugDeviceScanner, LiveSightings, Report,
 use bsg_001::adapters::cli::{Cli, Command, NoProgress, escape_name, format_pulses, run, write_result};
 use bsg_001::adapters::device_bluetooth::BluetoothConnector;
 use bsg_001::adapters::system_clock::SystemClock;
-use bsg_001::application::logging::logging_state;
-use bsg_001::application::read::read;
-use bsg_001::application::records::records;
-use bsg_001::application::run::{start, stop};
-use bsg_001::application::set_name::set_name;
-use bsg_001::application::{Clock, DeviceConnector, DeviceScanner, OperationError, discover_devices};
-use bsg_001::domain::logging::{Download, LoggingDuration, LoggingState, Run};
-use bsg_001::domain::protocol::{Opcode, command_frame, decode_number, decode_text, encode_text, reply_content};
-use bsg_001::domain::reading::{BatteryLevel, DoseRate, Reading};
-use bsg_001::domain::{DeviceInfo, DeviceLabel};
+use bsg_001_application::logging::logging_state;
+use bsg_001_application::read::read;
+use bsg_001_application::records::records;
+use bsg_001_application::run::{start, stop};
+use bsg_001_application::set_name::set_name;
+use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, OperationError, discover_devices};
+use bsg_001_domain::logging::{Download, LoggingDuration, LoggingState, Run};
+use bsg_001_domain::protocol::{Opcode, command_frame, decode_number, decode_text, encode_text, reply_content};
+use bsg_001_domain::reading::{BatteryLevel, DoseRate, Reading};
+use bsg_001_domain::{DeviceInfo, DeviceLabel};
 use clap::{CommandFactory, Parser};
 #[path = "support/fakes.rs"]
 mod fakes;

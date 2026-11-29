@@ -4,9 +4,9 @@ use std::error::Error;
 use std::future::Future;
 use std::time::Duration;
 
-use crate::domain::logging::ClockTime;
-use crate::domain::protocol::Opcode;
-use crate::domain::{DeviceAddress, DeviceInfo};
+use bsg_001_domain::logging::ClockTime;
+use bsg_001_domain::protocol::Opcode;
+use bsg_001_domain::{DeviceAddress, DeviceInfo};
 
 /// What went wrong in an adapter, as the adapter describes it.
 pub type PortError = Box<dyn Error + Send + Sync>;
