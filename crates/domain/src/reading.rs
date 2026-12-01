@@ -49,18 +49,26 @@ impl Display for DoseRate {
     }
 }
 
-/// A battery charge level: one of the seven percentages the vendor application shows.
+/// The battery of a device: one of the seven percentages the vendor application shows, or USB power when no cells are fitted.
 ///
 /// It can only be built from a battery sensor value, so no other percentage exists.
+/// The levels are built for `NiMH` cells; USB power with cells fitted is untested and unsupported.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct BatteryLevel {
-    percentage: u8,
+pub enum BatteryLevel {
+    UsbPowered,
+    Percentage(u8),
 }
 
+/// Below this sensor value no cells are fitted: a device on USB power alone reads about 99.
+const FIRST_SENSOR_WITH_CELLS: u16 = 150;
+
 impl BatteryLevel {
-    /// The level for a battery sensor value; the lowest level is 1%, never 0%.
+    /// The level for a battery sensor value; the lowest percentage is 1%, never 0%.
     #[must_use]
     pub fn from_sensor(sensor: u16) -> Self {
+        if sensor < FIRST_SENSOR_WITH_CELLS {
+            return Self::UsbPowered;
+        }
         let percentage = match sensor {
             211.. => 100,
             205..=210 => 80,
@@ -70,13 +78,16 @@ impl BatteryLevel {
             191..=193 => 10,
             ..=190 => 1,
         };
-        Self { percentage }
+        Self::Percentage(percentage)
     }
 }
 
 impl Display for BatteryLevel {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{}%", self.percentage)
+        match self {
+            Self::UsbPowered => formatter.write_str("USB powered"),
+            Self::Percentage(percentage) => write!(formatter, "{percentage}%"),
+        }
     }
 }
 
