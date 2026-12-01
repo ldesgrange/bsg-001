@@ -16,8 +16,13 @@ bsg-001-application.workspace = true
 bsg-001-domain.workspace = true
 
 [dev-dependencies]
+pulldown-cmark.workspace = true
+serde_json.workspace = true
 varar.workspace = true
 varar-cargotest.workspace = true
+varar-config.workspace = true
+varar-core.workspace = true
+varar-runner.workspace = true
 
 # The bridge's executable specifications run on their own with `mise run bridge-specs-e2e`, not with the other tests.
 [[test]]

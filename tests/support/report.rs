@@ -1,5 +1,7 @@
 //! Renders the oaths as a static site that shows the results of the last run.
 //!
+//! Both clients' oath runners include this file, so neither depends on the other.
+//!
 //! An example is green when it passed, red when it failed, and grey when it has no current result.
 //! The sentences of an example are coloured by its kind: e2e when one of its steps runs the command, core otherwise.
 
@@ -11,10 +13,10 @@ use std::path::Path;
 use pulldown_cmark::{CowStr, Event, Options, Parser, Tag, TagEnd, html};
 use varar_core::hash::hash_source;
 use varar_core::offsets::byte_index;
-use varar_core::reference::OathWorkspace;
+use varar_core::reference::{OathWorkspace, build_workspace};
 use varar_core::registry::{Registry, StepRegistration};
 use varar_core::span::Span;
-use varar_runner::plan_oath;
+use varar_runner::{find_oaths, plan_oath};
 
 /// The outcome of an example, ordered so that the worst outcome of several is the greatest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -205,6 +207,21 @@ fn overview_row(path: &str, title: &str, counts: &Counts) -> String {
         counts.e2e,
         counts.core
     )
+}
+
+/// Every oath under `root`, by its path from `root`, with its source, and the workspace that resolves the references between them.
+pub fn load_oaths(root: &Path) -> (Vec<(String, String)>, OathWorkspace) {
+    let config = varar_config::read_config(root).unwrap_or_else(|error| panic!("{error}"));
+    let oaths: Vec<(String, String)> = find_oaths(&config, root)
+        .iter()
+        .map(|path| {
+            let relative = path.strip_prefix(root).unwrap_or(path).to_string_lossy().replace('\\', "/");
+            (relative, std::fs::read_to_string(path).expect("the oath can be read"))
+        })
+        .collect();
+    let documents: Vec<_> = oaths.iter().map(|(path, source)| varar_core::parse::parse(path, source)).collect();
+    let workspace = build_workspace(&documents);
+    (oaths, workspace)
 }
 
 /// Render every oath, with the results varar last wrote under `root`, to a site in `out`.

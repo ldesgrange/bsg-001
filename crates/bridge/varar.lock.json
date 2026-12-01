@@ -1,7 +1,7 @@
 {
   "version": 2,
   "oaths": {
-    "specs/bridge.md": {
+    "specs/index.md": {
       "sourceHash": "fnv1a:35faed41",
       "examples": []
     },

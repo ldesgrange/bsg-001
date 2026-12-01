@@ -1,6 +1,6 @@
 //! The report that shows the oaths with the results of a run.
 
-#[path = "support/report.rs"]
+#[path = "../../../tests/support/report.rs"]
 #[allow(dead_code)]
 mod report;
 

@@ -68,6 +68,12 @@ description = "Write the specifications, with the results of the last `mise run 
 env = { BSG001_SPECS_REPORT = "target/specs-report" }
 run = "cargo test --locked --package bsg-001 --test oaths"
 
+[tasks.bridge-specs-report]
+description = "Write the bridge's specifications, with the results of the last `mise run bridge-specs-e2e`, as a site in target/bridge-specs-report"
+# Like `specs-report`, it does not run the examples.
+env = { BSG001_SPECS_REPORT = "target/bridge-specs-report" }
+run = "cargo test --locked --package bsg-001-bridge --test oaths"
+
 [tasks.specs-e2e-real]
 description = "Run the executable specifications a real BSG-001 nearby can reproduce; renames it and puts its name back"
 env = { BSG001_E2E_REAL = "1" }

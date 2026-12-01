@@ -28,9 +28,14 @@ bsg-001-application = { path = "crates/application" }
 bsg-001-bluetooth = { path = "crates/bluetooth" }
 bsg-001-domain = { path = "crates/domain" }
 futures-util = "0.3.34"
+pulldown-cmark = "~0.13.6"
+serde_json = "~1.0"
 tokio = "~1"
 varar = "~0.8"
 varar-cargotest = "~0.8"
+varar-config = "~0.8"
+varar-core = "~0.8"
+varar-runner = "~0.8"
 
 # Dependencies are built optimised even in debug builds: Varar matches the steps of the oaths with regular expressions, which are very slow unoptimised.
 # The workspace's own crates stay unoptimised, so they still build quickly and debug well.
