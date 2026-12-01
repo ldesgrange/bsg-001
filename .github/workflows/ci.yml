@@ -79,10 +79,10 @@ jobs:
           mise run bridge-specs-report
           cp -r target/bridge-specs-report target/specs-report/bridge
 
-      # The coverage report runs the tests and the specifications again, instrumented, so it is written on main only, and only when they pass.
+      # The coverage report runs the tests and the specifications of both clients again, instrumented, so it is written on main only, and only when they all pass.
       # It is published with the manual, under coverage/.
       - name: Measure the coverage of the tests and the specifications
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome == 'success' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome == 'success' && steps.bridge-specs.outcome == 'success' }}
         run: |
           mise run coverage
           cp -r target/coverage/html target/specs-report/coverage
