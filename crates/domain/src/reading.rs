@@ -1,6 +1,7 @@
 //! What a BSG-001 reports when asked for its current reading.
 
 use core::fmt::{self, Display, Formatter};
+use core::time::Duration;
 
 use crate::protocol::{ProtocolError, decode_number};
 
@@ -11,6 +12,20 @@ pub struct MeasuringTime {
     hours: u8,
     minutes: u8,
     seconds: u8,
+}
+
+impl MeasuringTime {
+    /// How long until the next minute of measuring time begins.
+    #[must_use]
+    pub fn until_next_minute(self) -> Duration {
+        Duration::from_secs(60_u64.saturating_sub(u64::from(self.seconds)))
+    }
+
+    /// The whole measuring time in seconds, unless its hours, minutes or seconds are out of range.
+    pub(crate) fn seconds(self) -> Option<u32> {
+        let [days, hours, minutes, seconds] = [self.days, self.hours, self.minutes, self.seconds].map(u32::from);
+        (hours < 24 && minutes < 60 && seconds < 60).then_some(((days * 24 + hours) * 60 + minutes) * 60 + seconds)
+    }
 }
 
 impl Display for MeasuringTime {

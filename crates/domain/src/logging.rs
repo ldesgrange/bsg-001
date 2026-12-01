@@ -4,6 +4,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt::{self, Display, Formatter};
+use core::time::Duration;
 
 use crate::protocol::{ProtocolError, decode_number};
 use crate::reading::{DoseRate, write_elapsed};
@@ -107,6 +108,13 @@ impl ClockTime {
     #[must_use]
     pub fn iso(&self) -> String {
         format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}", self.year, self.month, self.day, self.hour, self.minute, self.second)
+    }
+
+    /// How long after `earlier` this time is, or no time when it is not after it.
+    #[must_use]
+    pub fn since(self, earlier: Self) -> Duration {
+        let seconds = |time: Self| days_from_civil(time.year, time.month, time.day) * 86_400 + i64::from(time.hour) * 3600 + i64::from(time.minute) * 60 + i64::from(time.second);
+        Duration::from_secs(u64::try_from(seconds(self) - seconds(earlier)).unwrap_or(0))
     }
 
     /// The clock time this many minutes later.
