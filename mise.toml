@@ -15,7 +15,8 @@ pre-commit = { version = "latest", postinstall = "pre-commit install --install-h
 
 gh = "latest"
 opencode = "latest"
-claude-code = "latest"
+# `.claude/settings.json` turns the superpowers plugin on but cannot install it, so installing Claude Code installs it too; CI does not use it.
+claude-code = { version = "latest", postinstall = "[ -n \"$CI\" ] || claude plugin install superpowers@claude-plugins-official --scope project" }
 
 [hooks]
 # `mise install` also downloads the crates of Cargo.lock, so the first build needs no network.
