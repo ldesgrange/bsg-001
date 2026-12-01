@@ -121,16 +121,13 @@ name = "bsg-001"
 version = "0.0.1"
 dependencies = [
  "bsg-001-application",
+ "bsg-001-bluetooth",
  "bsg-001-domain",
- "btleplug",
  "clap",
- "futures-util",
- "libdbus-sys",
  "libtest-mimic",
  "pulldown-cmark",
  "serde_json",
  "tokio",
- "uuid",
  "varar",
  "varar-cargotest",
  "varar-config",
@@ -143,6 +140,19 @@ name = "bsg-001-application"
 version = "0.0.1"
 dependencies = [
  "bsg-001-domain",
+]
+
+[[package]]
+name = "bsg-001-bluetooth"
+version = "0.0.1"
+dependencies = [
+ "bsg-001-application",
+ "bsg-001-domain",
+ "btleplug",
+ "futures-util",
+ "libdbus-sys",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]

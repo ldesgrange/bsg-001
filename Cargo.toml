@@ -1,6 +1,7 @@
 # The layers are crates, so Cargo enforces their dependency direction: the clients (the command line) -> application -> domain.
+# The clients use the Bluetooth adapters of crates/bluetooth.
 [workspace]
-members = ["crates/cli", "crates/application", "crates/domain"]
+members = ["crates/cli", "crates/bluetooth", "crates/application", "crates/domain"]
 resolver = "3"
 
 [workspace.package]
@@ -24,7 +25,12 @@ unimplemented = "warn"
 
 [workspace.dependencies]
 bsg-001-application = { path = "crates/application" }
+bsg-001-bluetooth = { path = "crates/bluetooth" }
 bsg-001-domain = { path = "crates/domain" }
+futures-util = "0.3.34"
+tokio = "~1"
+varar = "~0.8"
+varar-cargotest = "~0.8"
 
 # Dependencies are built optimised even in debug builds: Varar matches the steps of the oaths with regular expressions, which are very slow unoptimised.
 # The workspace's own crates stay unoptimised, so they still build quickly and debug well.

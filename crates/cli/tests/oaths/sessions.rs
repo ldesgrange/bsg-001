@@ -2,8 +2,8 @@
 //!
 //! Varar gives each file of step definitions a world of its own, so every step that reads or changes the world is registered in this file.
 
-use bsg_001::adapters::bluetooth::device_info_from_advertisement;
 use bsg_001::adapters::cli::{escape_name, write_result};
+use bsg_001_bluetooth::scanner::device_info_from_advertisement;
 use bsg_001_domain::DeviceLabel;
 use bsg_001_domain::protocol::Opcode;
 use varar::{HandlerError, Steps};

@@ -1,0 +1,25 @@
+[package]
+name = "bsg-001-bluetooth"
+description = "The Bluetooth adapters of the BSG-001 clients: they scan for devices and move the device's frames over Bluetooth LE."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# The Bluetooth adapters implement the application's ports, so both clients can use them without depending on each other.
+[dependencies]
+bsg-001-application.workspace = true
+bsg-001-domain.workspace = true
+btleplug = "~0.13"
+futures-util.workspace = true
+tokio = { workspace = true, features = ["macros", "time"] }
+uuid = "~1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libdbus-sys = { version = "~0.2", features = ["vendored"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread"] }

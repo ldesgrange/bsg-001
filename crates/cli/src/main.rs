@@ -3,10 +3,10 @@
 use std::io::IsTerminal;
 use std::process::ExitCode;
 
-use bsg_001::adapters::bluetooth::BtleplugDeviceScanner;
 use bsg_001::adapters::cli::{Cli, NoProgress, TerminalProgress, run_with_output, write_result};
-use bsg_001::adapters::device_bluetooth::BluetoothConnector;
 use bsg_001::adapters::system_clock::SystemClock;
+use bsg_001_bluetooth::scanner::BtleplugDeviceScanner;
+use bsg_001_bluetooth::transport::BluetoothConnector;
 use clap::Parser;
 
 #[tokio::main]

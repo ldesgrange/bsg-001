@@ -30,7 +30,7 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
 ## Workflow
 
 - The tool is written in Rust, as a Cargo workspace: one crate per layer.
-  The domain is in `crates/domain`, the application in `crates/application`, and the command line, with the Bluetooth adapters it uses, in `crates/cli`.
+  The domain is in `crates/domain`, the application in `crates/application`, the Bluetooth adapters in `crates/bluetooth`, and the command line in `crates/cli`.
   The root `Cargo.toml` only holds the workspace settings.
   `mise.toml` provisions the Rust toolchain.
 - Use `mise run <task>` for repository operations.
