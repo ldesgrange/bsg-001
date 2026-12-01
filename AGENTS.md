@@ -40,10 +40,10 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
 - Run focused tests with `cargo test --locked --test cli` (replace the test name as needed).
 - Keep `Cargo.lock` synchronized through `cargo`, and build with `--locked`.
 - Treat `specs/` as the source of truth for both documentation and executable behavior.
-  Run `mise run specs-e2e` after changing an oath or its bindings.
+  Run `mise run specs-e2e` after changing an oath of the command line or its bindings, and `mise run bridge-specs-e2e` after changing an oath of the bridge or its bindings.
   Keep inferred and hypothetical protocol findings as prose until they can be verified by an executable oath.
   Varar oaths run against fake Bluetooth devices by default.
-  `mise run specs-e2e` runs every oath against the fakes and needs no hardware, so it can run in CI.
+  `mise run specs-e2e` runs every oath of the command line against the fakes, and `mise run bridge-specs-e2e` every oath of the bridge; neither needs hardware, so both run in CI.
   CI runs the tasks of `mise run check` one by one, then `mise run audit` and `mise run secrets`, on every push, whatever the branch.
   `mise run coverage` reports which code the tests and the oaths run; on `main`, CI publishes the report with the manual, and no minimum is enforced.
   Pushing a `v*` tag that matches `version` in the root `Cargo.toml` publishes a GitHub release of the Linux x86_64 binary (`.github/workflows/release.yml`); `mise run build` builds the same binary locally.
