@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "oaths": {
+    "specs/bridge.md": {
+      "sourceHash": "fnv1a:78242860",
+      "examples": [
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. The bridge runs for 10 minutes. Nothing reaches the broker",
+          "line": 8
+        }
+      ]
+    }
+  }
+}

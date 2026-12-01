@@ -1,7 +1,7 @@
-# The layers are crates, so Cargo enforces their dependency direction: the clients (the command line) -> application -> domain.
-# The clients use the Bluetooth adapters of crates/bluetooth.
+# The layers are crates, so Cargo enforces their dependency direction: the clients (the command line and the bridge) -> application -> domain.
+# The command line uses the Bluetooth adapters of crates/bluetooth, as the bridge will; neither client depends on the other.
 [workspace]
-members = ["crates/cli", "crates/bluetooth", "crates/application", "crates/domain"]
+members = ["crates/cli", "crates/bridge", "crates/bluetooth", "crates/application", "crates/domain"]
 resolver = "3"
 
 [workspace.package]

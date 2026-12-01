@@ -156,6 +156,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bsg-001-bridge"
+version = "0.0.1"
+dependencies = [
+ "bsg-001-application",
+ "bsg-001-domain",
+ "varar",
+ "varar-cargotest",
+]
+
+[[package]]
 name = "bsg-001-domain"
 version = "0.0.1"
 
