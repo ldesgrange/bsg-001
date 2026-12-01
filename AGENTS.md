@@ -81,6 +81,8 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
   Unit tests must use fakes/mocks and must not require Bluetooth hardware; mark hardware tests `#[ignore]` so they run only on explicit opt-in.
 - Keep time behind application ports too: `Clock` reads the date and time, and `Timer` waits, so scheduling can run on fake time.
 - The bridge publishes through its `Publisher` port: the bridge decides the topics and payloads, and the MQTT adapter only sends them.
+- The device is dedicated to the bridge: on startup the bridge puts it into measuring without recording whatever its state, which erases the records it holds, and does not guard against it (`crates/bridge/specs/startup.md`).
+  The bridge logs through its `Log` port, a failure once and not on every retry.
 - Identify BSG-001 devices from an advertised name beginning with `BLE_Gamma`.
   Each device has a random address that never changes, so the address selects a device once it has been discovered.
 

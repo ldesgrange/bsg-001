@@ -2,11 +2,92 @@
   "version": 2,
   "oaths": {
     "specs/bridge.md": {
-      "sourceHash": "fnv1a:78242860",
+      "sourceHash": "fnv1a:c685d542",
       "examples": [
         {
           "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. The bridge runs for 10 minutes. Nothing reaches the broker",
-          "line": 8
+          "line": 11
+        }
+      ]
+    },
+    "specs/startup.md": {
+      "sourceHash": "fnv1a:d41f2380",
+      "examples": [
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It measures without recording. The bridge runs for 2 minutes. The bridge neither stops nor starts the device. The device measures without recording, and holds no records. The bridge logs:",
+          "line": 15
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is stopped. The bridge runs for 2 minutes. The bridge starts the device. The device measures without recording, and holds no records. The bridge logs:",
+          "line": 30
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is stopped, holding 12 records. The bridge runs for 2 minutes. The bridge starts the device. The device measures without recording, and holds no records. The bridge logs:",
+          "line": 45
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is recording a run of 10 days, holding 12 records. The bridge runs for 2 minutes. The bridge stops the device, then starts it. The device measures without recording, and holds no records. The bridge logs:",
+          "line": 62
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is stopped. It is out of reach for the first 60 seconds. The bridge runs for 2 minutes. The bridge tries to reach the device at these times after it starts:",
+          "line": 84
+        },
+        {
+          "name": "The device measures without recording, and holds no records. The bridge logs:",
+          "line": 98
+        },
+        {
+          "name": "Nothing reaches the broker",
+          "line": 106
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is stopped. It is out of reach for the first 1200 seconds. The bridge runs for 25 minutes. The bridge tries to reach the device at these times after it starts:",
+          "line": 112
+        },
+        {
+          "name": "The device measures without recording, and holds no records. The bridge logs:",
+          "line": 131
+        },
+        {
+          "name": "Nothing reaches the broker",
+          "line": 139
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is recording a run of 10 days, holding 12 records. The first stop command it is sent does not reach it. The bridge runs for 2 minutes. The bridge tries to reach the device at these times after it starts:",
+          "line": 143
+        },
+        {
+          "name": "The bridge stops the device, then starts it. The device measures without recording, and holds no records. The bridge logs:",
+          "line": 154
+        },
+        {
+          "name": "Nothing reaches the broker",
+          "line": 164
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is stopped. The first start command it is sent does not reach it. The bridge runs for 2 minutes. The bridge tries to reach the device at these times after it starts:",
+          "line": 168
+        },
+        {
+          "name": "The bridge starts the device. The device measures without recording, and holds no records. The bridge logs:",
+          "line": 179
+        },
+        {
+          "name": "Nothing reaches the broker",
+          "line": 188
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is stopped. It ignores the first start command it is sent. The bridge runs for 2 minutes. The bridge tries to reach the device at these times after it starts:",
+          "line": 195
+        },
+        {
+          "name": "The bridge starts the device. The device measures without recording, and holds no records. The bridge logs:",
+          "line": 206
+        },
+        {
+          "name": "Nothing reaches the broker",
+          "line": 215
         }
       ]
     }
