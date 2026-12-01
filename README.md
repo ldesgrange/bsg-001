@@ -70,11 +70,12 @@ Its terminal sessions and tables of cases are executable examples, run against f
 It needs no hardware.
 
 After `mise run specs-e2e`, `mise run specs-report` writes the manual with the results of that run as a site in `target/specs-report/`.
-After `mise run bridge-specs-e2e`, `mise run bridge-specs-report` does the same for the bridge's oaths, in `target/bridge-specs-report/`.
 Each example is framed in green when it passed and in red when it failed, and hovering a failed value shows the actual one.
 The sentences of an example are coloured by its kind: e2e when it runs the `bsg-001` command, core when it checks the code directly.
 A step binding is e2e when it is registered with `e2e_sensor` in `crates/cli/tests/oaths/`.
 Each push to `main` publishes that site, with the results of its CI run, at <https://ldesgrange.github.io/bsg-001/>.
+After `mise run bridge-specs-e2e`, `mise run bridge-specs-report` does the same for the bridge's oaths, in `target/bridge-specs-report/`.
+Each push to `main` publishes it with the manual, at <https://ldesgrange.github.io/bsg-001/bridge/>.
 
 `mise run coverage` measures which code the tests and the executable specifications run, and writes the report as a site in `target/coverage/html/`.
 Each push to `main` whose specifications pass publishes it with the manual, at <https://ldesgrange.github.io/bsg-001/coverage/>.

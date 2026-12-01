@@ -62,6 +62,7 @@ jobs:
 
       # The bridge's specifications, run against fake devices, a fake broker and a fake clock.
       - name: Run the executable specifications of the bridge
+        id: bridge-specs
         if: ${{ !cancelled() }}
         run: mise run bridge-specs-e2e
 
@@ -70,6 +71,13 @@ jobs:
       - name: Write the manual with the results of its examples
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome != 'skipped' }}
         run: mise run specs-report
+
+      # The bridge's specifications are published with the manual, under bridge/, failures included.
+      - name: Write the bridge's specifications with the results of their examples
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome != 'skipped' && steps.bridge-specs.outcome != 'skipped' }}
+        run: |
+          mise run bridge-specs-report
+          cp -r target/bridge-specs-report target/specs-report/bridge
 
       # The coverage report runs the tests and the specifications again, instrumented, so it is written on main only, and only when they pass.
       # It is published with the manual, under coverage/.
