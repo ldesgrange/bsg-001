@@ -1,6 +1,3 @@
-use core::future::{Future, pending, ready};
-use core::pin::pin;
-use core::task::{Context, Poll, Waker};
 use core::time::Duration;
 
 use bsg_001_domain::logging::ClockTime;
@@ -8,8 +5,7 @@ use bsg_001_domain::minute::DeviceMinutes;
 use bsg_001_domain::reading::{DoseRate, Reading};
 
 use crate::OperationError;
-use crate::follow::{Followed, Noticed, Tracking, wait_after, within};
-use crate::ports::Timer;
+use crate::follow::{Followed, Noticed, Tracking, wait_after};
 
 /// A reading in `minutes:seconds` of measuring time, with an average and a last minute of `pulses` each.
 fn reading(minutes: u8, seconds: u8, average_pulses: u16, last_minute_pulses: u16) -> Reading {
@@ -136,37 +132,4 @@ fn a_reading_whose_measuring_time_is_no_real_time_is_invalid() {
 fn waits_until_3_seconds_into_the_next_minute_of_the_device() {
     assert_eq!(wait_after(&reading(30, 0, 0, 0)), Duration::from_secs(63));
     assert_eq!(wait_after(&reading(45, 38, 0, 0)), Duration::from_secs(25));
-}
-
-/// A timer whose waits end at once, or never.
-struct InstantTimer(bool);
-
-impl Timer for InstantTimer {
-    async fn wait(&self, _duration: Duration) {
-        if !self.0 {
-            pending::<()>().await;
-        }
-    }
-}
-
-fn poll_once<T>(future: impl Future<Output = T>) -> Poll<T> {
-    pin!(future).poll(&mut Context::from_waker(Waker::noop()))
-}
-
-#[test]
-fn work_that_ends_in_time_gives_its_result() {
-    let result = poll_once(within(&InstantTimer(true), Duration::from_secs(10), ready(Ok::<u8, OperationError>(7))));
-    assert!(matches!(result, Poll::Ready(Ok(7))), "{result:?}");
-}
-
-#[test]
-fn work_that_does_not_end_in_time_fails() {
-    let result = poll_once(within(&InstantTimer(true), Duration::from_secs(10), pending::<Result<u8, OperationError>>()));
-    assert!(matches!(result, Poll::Ready(Err(OperationError::NoAnswer))), "{result:?}");
-}
-
-#[test]
-fn work_goes_on_while_time_remains() {
-    let result = poll_once(within(&InstantTimer(false), Duration::from_secs(10), pending::<Result<u8, OperationError>>()));
-    assert!(result.is_pending());
 }

@@ -122,7 +122,7 @@ Missed the readings of 1 device minute.
 
 ## Failures
 
-Every read has 10 seconds to complete.
+Every read, and every exchange that puts the device back into measuring without recording, has 10 seconds to complete.
 A read that fails or does not complete in time means the connection is lost, even when Bluetooth does not say so.
 The bridge then disconnects, and reconnects as [it starts](startup.md): it waits 5 seconds after the first failure and twice as long after each failure that follows, up to 5 minutes, logs each failure once, when it first happens or changes, and puts the device back into measuring without recording.
 It then goes on reading the device once a minute.
@@ -249,6 +249,27 @@ The bridge logs:
 ```text
 The device already measures without recording.
 The device stopped measuring.
+Started measuring without recording.
+```
+
+### A device that falls silent while the bridge starts it again
+
+Putting the device back into service has the same 10 seconds for each exchange as a read, so a link that falls silent then is taken as lost too.
+
+[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)
+
+It is stopped at 13:30.
+The first start command it is sent gets no answer.
+The bridge runs for 15 more minutes.
+The bridge starts the device.
+From 14:00, the bridge publishes its first one-minute rate at 16:21.
+From 14:00, the bridge publishes its first ten-minute average at 25:21.
+The bridge logs:
+
+```text
+The device already measures without recording.
+The device stopped measuring.
+Error: The device did not answer in time. Retrying.
 Started measuring without recording.
 ```
 

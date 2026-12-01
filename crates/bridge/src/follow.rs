@@ -1,7 +1,8 @@
 //! Reading the device once in each of its minutes, and publishing what can be trusted.
 
-use bsg_001_application::follow::{Followed, Noticed, Tracking, read_in_time, wait_after};
-use bsg_001_application::{Clock, DeviceTransport, OperationError, Timer};
+use bsg_001_application::follow::{Followed, Noticed, Tracking, wait_after};
+use bsg_001_application::read::read;
+use bsg_001_application::{Clock, DeviceTransport, OperationError, TimeLimited, Timer};
 
 use crate::published::publish_minute;
 use crate::{Log, Publisher};
@@ -16,7 +17,7 @@ pub(crate) enum Interruption {
 
 /// Read the device once a minute of its own, and publish the values that can be trusted, until a read fails or the device must be put back into service.
 pub(crate) async fn follow_device(
-    device: &mut impl DeviceTransport,
+    device: &mut TimeLimited<'_, impl DeviceTransport, impl Timer>,
     tracking: &mut Tracking,
     publisher: &impl Publisher,
     clock: &impl Clock,
@@ -24,7 +25,7 @@ pub(crate) async fn follow_device(
     log: &impl Log,
 ) -> Interruption {
     loop {
-        let reading = match read_in_time(device, timer).await {
+        let reading = match read(device).await {
             Ok(reading) => reading,
             Err(error) => return Interruption::Lost(error),
         };

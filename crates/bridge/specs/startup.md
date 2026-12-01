@@ -205,6 +205,30 @@ Error: The command did not reach the device. Retrying.
 Started measuring without recording.
 ```
 
+### A start that gets no answer
+
+Every exchange with the device has 10 seconds to complete, so a connection that falls silent is dropped instead of waited on for ever.
+
+A BSG-001 at address "AA:BB:CC:DD:EE:FF" is nearby.
+It is stopped.
+The first start command it is sent gets no answer.
+The bridge runs for 2 minutes.
+The bridge tries to reach the device at these times after it starts:
+
+| elapsed seconds |
+| --- |
+| 0 |
+| 15 |
+
+The bridge starts the device.
+The device measures without recording, and holds no records.
+The bridge logs:
+
+```text
+Error: The device did not answer in time. Retrying.
+Started measuring without recording.
+```
+
 ### A device that does not start
 
 After starting the device, the bridge reads its state back.

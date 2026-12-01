@@ -175,6 +175,8 @@ struct DeviceState {
     lost: Vec<Command>,
     /// Commands the device receives but does not carry out, each once.
     ignored: Vec<Command>,
+    /// Commands the device receives without ever answering, each once.
+    unanswered: Vec<Command>,
     /// The commands the device carried out, in order.
     carried_out: Vec<Command>,
 }
@@ -306,6 +308,10 @@ impl FakeDevice {
         self.state.borrow_mut().lost.push(command);
     }
 
+    pub fn leave_unanswered_next(&self, command: Command) {
+        self.state.borrow_mut().unanswered.push(command);
+    }
+
     pub fn ignore_next(&self, command: Command) {
         self.state.borrow_mut().ignored.push(command);
     }
@@ -394,7 +400,15 @@ impl DeviceTransport for FakeDevice {
     async fn write(&mut self, message: &[u8]) -> Result<(), PortError> {
         self.catch_up().await?;
         match message {
-            [START_STOP, 2, run, days] => self.carry_out(if *run == 1 { Command::Start } else { Command::Stop }, *days),
+            [START_STOP, 2, run, days] => {
+                let command = if *run == 1 { Command::Start } else { Command::Stop };
+                let unanswered = self.state.borrow().unanswered.iter().position(|unanswered| *unanswered == command);
+                if let Some(index) = unanswered {
+                    self.state.borrow_mut().unanswered.remove(index);
+                    std::future::pending::<()>().await;
+                }
+                self.carry_out(command, *days)
+            }
             // Queries are answered when their reply is awaited, and the clock the device stamps a run with does not matter here.
             _ => Ok(()),
         }

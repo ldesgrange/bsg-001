@@ -121,6 +121,7 @@ pub(crate) fn steps(steps: &mut Steps<World>) {
         })),
     );
     device_steps(steps);
+    fault_steps(steps);
     let run = |mut world: World, minutes: i64| {
         let minutes: u64 = number(minutes)?;
         let bridge = world.bridge()?;
@@ -198,36 +199,12 @@ fn device_steps(steps: &mut Steps<World>) {
         device.count_while_stopped(number(pulses)?);
         Ok(world)
     });
-    steps.stimulus("It is out of reach from {time} to {time}.", |world: World, from: i64, until: i64| {
-        world.device()?.stay_out_of_reach(time(from)?, time(until)?);
-        Ok(world)
-    });
-    steps.stimulus("It stops answering from {time} to {time}.", |world: World, from: i64, until: i64| {
-        world.device()?.stay_silent(time(from)?, time(until)?);
-        Ok(world)
-    });
     steps.stimulus("It is stopped at {time}.", |world: World, at: i64| {
         world.device()?.stop_at(time(at)?);
         Ok(world)
     });
     steps.stimulus("Its session restarts at {time}.", |world: World, at: i64| {
         world.device()?.restart_at(time(at)?);
-        Ok(world)
-    });
-    steps.stimulus("It answers the read at {time} with the reading it gave a minute earlier.", |world: World, at: i64| {
-        world.device()?.answer_stale_at(time(at)?);
-        Ok(world)
-    });
-    steps.stimulus("It is out of reach for the first {int} seconds.", |world: World, seconds: i64| {
-        world.device()?.stay_out_of_reach_for(Duration::from_secs(number(seconds)?));
-        Ok(world)
-    });
-    steps.stimulus("The first {word} command it is sent does not reach it.", |world: World, name: String| {
-        world.device()?.lose_next(command(&name)?);
-        Ok(world)
-    });
-    steps.stimulus("It ignores the first {word} command it is sent.", |world: World, name: String| {
-        world.device()?.ignore_next(command(&name)?);
         Ok(world)
     });
     steps.sensor("The bridge neither stops nor starts the device.", |world: World| {
@@ -261,4 +238,36 @@ fn device_steps(steps: &mut Steps<World>) {
                 .collect::<Vec<_>>())
         },
     );
+}
+
+/// What goes wrong between the bridge and the device.
+fn fault_steps(steps: &mut Steps<World>) {
+    steps.stimulus("It is out of reach from {time} to {time}.", |world: World, from: i64, until: i64| {
+        world.device()?.stay_out_of_reach(time(from)?, time(until)?);
+        Ok(world)
+    });
+    steps.stimulus("It stops answering from {time} to {time}.", |world: World, from: i64, until: i64| {
+        world.device()?.stay_silent(time(from)?, time(until)?);
+        Ok(world)
+    });
+    steps.stimulus("It is out of reach for the first {int} seconds.", |world: World, seconds: i64| {
+        world.device()?.stay_out_of_reach_for(Duration::from_secs(number(seconds)?));
+        Ok(world)
+    });
+    steps.stimulus("The first {word} command it is sent does not reach it.", |world: World, name: String| {
+        world.device()?.lose_next(command(&name)?);
+        Ok(world)
+    });
+    steps.stimulus("The first {word} command it is sent gets no answer.", |world: World, name: String| {
+        world.device()?.leave_unanswered_next(command(&name)?);
+        Ok(world)
+    });
+    steps.stimulus("It ignores the first {word} command it is sent.", |world: World, name: String| {
+        world.device()?.ignore_next(command(&name)?);
+        Ok(world)
+    });
+    steps.stimulus("It answers the read at {time} with the reading it gave a minute earlier.", |world: World, at: i64| {
+        world.device()?.answer_stale_at(time(at)?);
+        Ok(world)
+    });
 }

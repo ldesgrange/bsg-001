@@ -18,9 +18,11 @@ mod retry;
 pub mod run;
 mod session;
 pub mod set_name;
+mod time_limited;
 
 pub use discover::{DiscoveryError, discover_each_device};
 pub use error::OperationError;
 pub use ports::{Clock, DeviceConnector, DeviceScanner, DeviceTransport, PortError, Timer};
 pub use retry::{Attempts, Retry};
 pub use session::on_device;
+pub use time_limited::TimeLimited;

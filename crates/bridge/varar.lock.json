@@ -6,7 +6,7 @@
       "examples": []
     },
     "specs/readings.md": {
-      "sourceHash": "fnv1a:8fdcc326",
+      "sourceHash": "fnv1a:19a9f121",
       "examples": [
         {
           "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is stopped, having counted 40 pulses since it stopped. It counts 1 pulse a minute. The bridge runs for 12 minutes. The bridge publishes:",
@@ -109,13 +109,21 @@
           "line": 241
         },
         {
+          "name": "[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)",
+          "line": 259
+        },
+        {
+          "name": "It is stopped at 13:30. The first start command it is sent gets no answer. The bridge runs for 15 more minutes. The bridge starts the device. From 14:00, the bridge publishes its first one-minute rate at 16:21. From 14:00, the bridge publishes its first ten-minute average at 25:21. The bridge logs:",
+          "line": 261
+        },
+        {
           "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It has measured without recording for 5 minutes. It counts 1 pulse a minute. It is out of reach from 3:30 to 20:00. Its session restarts at 3:40. The bridge runs for 36 minutes. From 24:00, the bridge publishes its first one-minute rate at 25:43. From 24:00, the bridge publishes its first ten-minute average at 34:43. The bridge logs:",
-          "line": 262
+          "line": 283
         }
       ]
     },
     "specs/startup.md": {
-      "sourceHash": "fnv1a:3a1e55b1",
+      "sourceHash": "fnv1a:7d21742e",
       "examples": [
         {
           "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It measures without recording. The bridge runs for 2 minutes. The bridge neither stops nor starts the device. The device measures without recording, and holds no records. The bridge logs:",
@@ -186,16 +194,24 @@
           "line": 194
         },
         {
-          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is stopped. It ignores the first start command it is sent. The bridge runs for 2 minutes. The bridge tries to reach the device at these times after it starts:",
-          "line": 213
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is stopped. The first start command it is sent gets no answer. The bridge runs for 2 minutes. The bridge tries to reach the device at these times after it starts:",
+          "line": 212
         },
         {
           "name": "The bridge starts the device. The device measures without recording, and holds no records. The bridge logs:",
-          "line": 224
+          "line": 223
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is stopped. It ignores the first start command it is sent. The bridge runs for 2 minutes. The bridge tries to reach the device at these times after it starts:",
+          "line": 237
+        },
+        {
+          "name": "The bridge starts the device. The device measures without recording, and holds no records. The bridge logs:",
+          "line": 248
         },
         {
           "name": "Nothing reaches the broker",
-          "line": 233
+          "line": 257
         }
       ]
     }

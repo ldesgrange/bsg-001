@@ -1,8 +1,5 @@
-//! Following a device minute by minute: reading it in time, waiting for its next minute, and telling which values can be trusted.
+//! Following a device minute by minute: waiting for its next minute, and telling which values can be trusted.
 
-use core::future::{Future, poll_fn};
-use core::pin::pin;
-use core::task::Poll;
 use core::time::Duration;
 
 use bsg_001_domain::logging::ClockTime;
@@ -10,35 +7,9 @@ use bsg_001_domain::minute::{DeviceMinute, DeviceMinutes, Session, Succession};
 use bsg_001_domain::reading::{DoseRate, Reading};
 
 use crate::OperationError;
-use crate::ports::{DeviceTransport, Timer};
-use crate::read::read;
-
-/// How long a read may take before the connection is taken as lost: Bluetooth can drop a link without telling.
-const READ_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// How long after the device's minute begins to read it: its values change by the first second of the minute, and a read takes a second or two.
 const MARGIN: Duration = Duration::from_secs(3);
-
-/// Read what the device is measuring, failing when the read does not end in time.
-pub async fn read_in_time(transport: &mut impl DeviceTransport, timer: &impl Timer) -> Result<Reading, OperationError> {
-    within(timer, READ_TIMEOUT, read(transport)).await
-}
-
-/// Run `work`, failing when it does not end within `limit`.
-async fn within<T>(timer: &impl Timer, limit: Duration, work: impl Future<Output = Result<T, OperationError>>) -> Result<T, OperationError> {
-    let mut work = pin!(work);
-    let mut timeout = pin!(timer.wait(limit));
-    poll_fn(|context| {
-        if let Poll::Ready(result) = work.as_mut().poll(context) {
-            Poll::Ready(result)
-        } else if timeout.as_mut().poll(context).is_ready() {
-            Poll::Ready(Err(OperationError::NoAnswer))
-        } else {
-            Poll::Pending
-        }
-    })
-    .await
-}
 
 /// How long to wait after `reading` before reading the next minute of the device.
 ///
