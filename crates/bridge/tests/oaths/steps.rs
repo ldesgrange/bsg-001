@@ -258,6 +258,17 @@ fn fault_steps(steps: &mut Steps<World>) {
         world.device()?.lose_next(command(&name)?);
         Ok(world)
     });
+    steps.stimulus("The first connection to it gets no answer.", |world: World| {
+        world.device()?.leave_unanswered_connections(1);
+        Ok(world)
+    });
+    steps.stimulus(
+        "From {time} to {time}, each connection to it is lost after two answers.",
+        |world: World, from: i64, until: i64| {
+            world.device()?.lose_connections_after(time(from)?, time(until)?, 2);
+            Ok(world)
+        },
+    );
     steps.stimulus("The first {word} command it is sent gets no answer.", |world: World, name: String| {
         world.device()?.leave_unanswered_next(command(&name)?);
         Ok(world)

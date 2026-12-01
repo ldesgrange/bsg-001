@@ -177,6 +177,10 @@ struct DeviceState {
     ignored: Vec<Command>,
     /// Commands the device receives without ever answering, each once.
     unanswered: Vec<Command>,
+    /// How many of the next connections the device never answers.
+    unanswered_connections: u32,
+    /// When each connection is lost after a number of answers.
+    lost_after: Vec<(Stretch, u32)>,
     /// The commands the device carried out, in order.
     carried_out: Vec<Command>,
 }
@@ -231,6 +235,8 @@ pub struct FakeDevice {
     address: DeviceAddress,
     clock: FakeClock,
     state: Rc<RefCell<DeviceState>>,
+    /// The answers given over this connection.
+    answers: Rc<Cell<u32>>,
 }
 
 fn within(stretches: &[Stretch], now: Duration) -> bool {
@@ -244,6 +250,7 @@ impl FakeDevice {
             address: DeviceAddress::new(address).expect("a valid device address"),
             clock: clock.clone(),
             state: Rc::default(),
+            answers: Rc::default(),
         };
         device.set(true, 0, 0);
         device
@@ -308,6 +315,22 @@ impl FakeDevice {
         self.state.borrow_mut().lost.push(command);
     }
 
+    pub fn leave_unanswered_connections(&self, count: u32) {
+        self.state.borrow_mut().unanswered_connections = count;
+    }
+
+    pub fn lose_connections_after(&self, from: Duration, until: Duration, answers: u32) {
+        self.state.borrow_mut().lost_after.push(((from, until), answers));
+    }
+
+    /// A new connection to the device, which has given no answer yet.
+    fn connection(&self) -> Self {
+        Self {
+            answers: Rc::default(),
+            ..self.clone()
+        }
+    }
+
     pub fn leave_unanswered_next(&self, command: Command) {
         self.state.borrow_mut().unanswered.push(command);
     }
@@ -360,7 +383,8 @@ impl FakeDevice {
                     Event::Stop => state.measuring = false,
                 }
             }
-            if within(&state.out_of_reach, now) {
+            let lost_after = state.lost_after.iter().find(|(stretch, _)| within(&[*stretch], now)).map(|(_, answers)| *answers);
+            if within(&state.out_of_reach, now) || lost_after.is_some_and(|answers| self.answers.get() >= answers) {
                 return Err("The connection to the device was lost.".into());
             }
         }
@@ -416,6 +440,7 @@ impl DeviceTransport for FakeDevice {
 
     async fn receive(&mut self, query: Opcode) -> Result<Vec<u8>, PortError> {
         self.catch_up().await?;
+        self.answers.set(self.answers.get() + 1);
         let now = self.clock.elapsed();
         let state = self.state.borrow();
         let [low, high] = state.records.to_le_bytes();
@@ -473,11 +498,16 @@ impl DeviceConnector for FakeConnector {
     async fn connect(&self, address: &DeviceAddress) -> Result<FakeDevice, PortError> {
         let now = self.clock.elapsed();
         self.attempts.borrow_mut().push(now);
-        self.device
-            .iter()
-            .find(|device| device.address == *address && device.reachable())
-            .cloned()
-            .ok_or_else(|| format!("Device {address} was not found.").into())
+        let device = self.device.iter().find(|device| device.address == *address && device.reachable());
+        let Some(device) = device else {
+            return Err(format!("Device {address} was not found.").into());
+        };
+        let unanswered = device.state.borrow().unanswered_connections > 0;
+        if unanswered {
+            device.state.borrow_mut().unanswered_connections -= 1;
+            std::future::pending::<()>().await;
+        }
+        Ok(device.connection())
     }
 }
 

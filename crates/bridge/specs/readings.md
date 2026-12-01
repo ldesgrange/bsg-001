@@ -122,10 +122,11 @@ Missed the readings of 1 device minute.
 
 ## Failures
 
-Every read, and every exchange that puts the device back into measuring without recording, has 10 seconds to complete.
+Every exchange with the device, a query and its reply, a command, or a disconnection, has 10 seconds to complete.
 A read that fails or does not complete in time means the connection is lost, even when Bluetooth does not say so.
 The bridge then disconnects, and reconnects as [it starts](startup.md): it waits 5 seconds after the first failure and twice as long after each failure that follows, up to 5 minutes, logs each failure once, when it first happens or changes, and puts the device back into measuring without recording.
 It then goes on reading the device once a minute.
+The failures end only once a read succeeds again: a connection that is lost each time before its first read is one failure that goes on, with longer and longer waits.
 It publishes nothing about the minutes it missed, and logs how many there were.
 
 ### A read that fails
@@ -194,6 +195,40 @@ The bridge logs:
 The device already measures without recording.
 Error: The connection to the device was lost. Retrying.
 Error: Device AA:BB:CC:DD:EE:FF was not found. Retrying.
+The device already measures without recording.
+Missed the readings of 2 device minutes.
+```
+
+### A connection lost before each first read
+
+[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)
+
+From 13:00 to 15:00, each connection to it is lost after two answers.
+The bridge runs for 5 more minutes.
+The bridge tries to reach the device at these times after it starts:
+
+| elapsed seconds |
+| --- |
+| 0 |
+| 788 |
+| 798 |
+| 818 |
+| 858 |
+| 938 |
+
+From 12:00, the bridge publishes:
+
+| at | ten-minute average | one-minute rate |
+| --- | --- | --- |
+| 12:03 | 0.50 | 0.50 |
+| 15:38 | 0.50 | 0.50 |
+| 16:03 | 0.50 | 0.50 |
+
+The bridge logs:
+
+```text
+The device already measures without recording.
+Error: The connection to the device was lost. Retrying.
 The device already measures without recording.
 Missed the readings of 2 device minutes.
 ```

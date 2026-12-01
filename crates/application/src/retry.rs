@@ -33,14 +33,14 @@ impl Backoff {
 
 /// The attempts to reach the device and put it into service, from one success to the next.
 ///
-/// They wait longer after each failure, and tell what is worth logging: a failure when it first happens or changes, and a warning once.
+/// They wait longer after each failure, and tell what is worth logging: a failure when it first happens or changes, and any other line once.
 #[derive(Debug, Default)]
 pub struct Attempts {
     backoff: Backoff,
     /// The last failure, as it reads.
     failure: Option<String>,
-    /// The warnings already given.
-    warnings: Vec<String>,
+    /// The lines already told.
+    told: Vec<String>,
 }
 
 /// What to do after a failed attempt.
@@ -64,13 +64,13 @@ impl Attempts {
         }
     }
 
-    /// Note a warning, and tell whether it was not given before.
-    pub fn warned(&mut self, warning: &str) -> bool {
-        let new = !self.warnings.iter().any(|given| given == warning);
-        if new {
-            self.warnings.push(warning.to_owned());
+    /// Whether `line`, such as a warning, is told for the first time since the last success, which then notes it as told.
+    pub fn first_time(&mut self, line: &str) -> bool {
+        let first = !self.told.iter().any(|told| told == line);
+        if first {
+            self.told.push(line.to_owned());
         }
-        new
+        first
     }
 
     /// Note a successful attempt: what follows starts over.
@@ -99,14 +99,14 @@ mod tests {
     }
 
     #[test]
-    fn logs_a_warning_once_until_the_attempts_succeed() {
+    fn tells_a_line_once_until_the_attempts_succeed() {
         let mut attempts = Attempts::default();
-        assert!(attempts.warned("records erased"));
+        assert!(attempts.first_time("records erased"));
         attempts.failed(&"did not start");
-        assert!(!attempts.warned("records erased"));
-        assert!(attempts.warned("something else"));
+        assert!(!attempts.first_time("records erased"));
+        assert!(attempts.first_time("something else"));
         attempts.succeeded();
-        assert!(attempts.warned("records erased"));
+        assert!(attempts.first_time("records erased"));
     }
 
     #[test]

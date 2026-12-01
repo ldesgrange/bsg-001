@@ -10,7 +10,6 @@ pub use log::Log;
 pub use publisher::{InvalidTopic, Publisher, Topic};
 
 use bsg_001_application::follow::Tracking;
-use bsg_001_application::run::Prepared;
 use bsg_001_application::{Attempts, Clock, DeviceConnector, DeviceTransport, Timer};
 use bsg_001_domain::DeviceAddress;
 use follow::Interruption;
@@ -25,21 +24,13 @@ pub async fn run(address: &DeviceAddress, connector: &impl DeviceConnector, publ
     let mut tracking = Tracking::default();
     loop {
         let (mut device, prepared) = startup::prepare_device(address, connector, clock, timer, log, &mut attempts).await;
-        if prepared == Prepared::Started {
-            // Starting the device begins a session that holds what it counted while stopped.
-            tracking = Tracking::default();
-        }
+        tracking.after(prepared);
         let error = loop {
-            match follow::follow_device(&mut device, &mut tracking, publisher, clock, timer, log).await {
+            match follow::follow_device(&mut device, &mut tracking, &mut attempts, publisher, clock, timer, log).await {
                 Interruption::Lost(error) => break error,
                 // The bridge does not defer to changes made to the device: it puts it back into service over the same connection.
                 Interruption::OutOfService => match startup::put_back_into_service(&mut device, clock, log, &mut attempts).await {
-                    Ok(prepared) => {
-                        attempts.succeeded();
-                        if prepared == Prepared::Started {
-                            tracking = Tracking::default();
-                        }
-                    }
+                    Ok(prepared) => tracking.after(prepared),
                     Err(error) => break error,
                 },
             }

@@ -1,7 +1,7 @@
 //! Putting the device into measuring without recording, when the bridge starts and after each reconnection, until it is done.
 
 use bsg_001_application::run::{Prepared, measure_without_recording};
-use bsg_001_application::{Attempts, Clock, DeviceConnector, DeviceTransport, OperationError, TimeLimited, Timer};
+use bsg_001_application::{Attempts, Clock, DeviceConnector, DeviceTransport, OperationError, TimeLimited, Timer, connect_in_time};
 use bsg_001_domain::DeviceAddress;
 
 use crate::Log;
@@ -10,7 +10,7 @@ use crate::Log;
 ///
 /// Every exchange over the connection has a time limit, so a link that falls silent fails instead of hanging.
 /// `attempts` may already hold failures, such as the read that lost the connection.
-/// A failure is logged when it first happens or changes, a warning once, and what was done to the device in the end.
+/// The attempts succeed only once the device has been read, so a failure is logged when it first happens or changes, and every other line once until then.
 pub(crate) async fn prepare_device<'timer, C: DeviceConnector, W: Timer>(
     address: &DeviceAddress,
     connector: &C,
@@ -22,9 +22,8 @@ pub(crate) async fn prepare_device<'timer, C: DeviceConnector, W: Timer>(
     loop {
         match connect_and_prepare(address, connector, clock, timer, log, attempts).await {
             Ok((device, prepared)) => {
-                attempts.succeeded();
                 if prepared == Prepared::Untouched {
-                    log.log("The device already measures without recording.");
+                    tell_once("The device already measures without recording.", attempts, log);
                 }
                 return (device, prepared);
             }
@@ -51,7 +50,7 @@ async fn connect_and_prepare<'timer, C: DeviceConnector, W: Timer>(
     log: &impl Log,
     attempts: &mut Attempts,
 ) -> Result<(TimeLimited<'timer, C::Transport, W>, Prepared), OperationError> {
-    let mut device = TimeLimited::new(connector.connect(address).await?, timer);
+    let mut device = connect_in_time(connector, address, timer).await?;
     match put_back_into_service(&mut device, clock, log, attempts).await {
         Ok(prepared) => Ok((device, prepared)),
         Err(error) => {
@@ -69,14 +68,17 @@ pub(crate) async fn put_back_into_service(
     log: &impl Log,
     attempts: &mut Attempts,
 ) -> Result<Prepared, OperationError> {
-    let mut warn = |warning: String| {
-        if attempts.warned(&warning) {
-            log.log(&format!("Warning: {warning}"));
-        }
-    };
+    let mut warn = |warning: String| tell_once(&format!("Warning: {warning}"), attempts, log);
     let prepared = measure_without_recording(device, clock, &mut warn).await?;
     if prepared == Prepared::Started {
-        log.log("Started measuring without recording.");
+        tell_once("Started measuring without recording.", attempts, log);
     }
     Ok(prepared)
+}
+
+/// Log `line` unless it was already logged since the attempts last succeeded.
+fn tell_once(line: &str, attempts: &mut Attempts, log: &impl Log) {
+    if attempts.first_time(line) {
+        log.log(line);
+    }
 }

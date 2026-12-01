@@ -7,8 +7,10 @@ use core::time::Duration;
 
 use bsg_001_domain::protocol::Opcode;
 
-use crate::ports::{DeviceTransport, PortError, Timer};
-use crate::time_limited::TimeLimited;
+use bsg_001_domain::DeviceAddress;
+
+use crate::ports::{DeviceConnector, DeviceTransport, PortError, Timer};
+use crate::time_limited::{TimeLimited, connect_in_time};
 
 /// A timer whose waits end at once, or never.
 struct InstantTimer(bool);
@@ -81,4 +83,35 @@ fn every_exchange_that_does_not_end_in_time_fails() {
 fn an_exchange_goes_on_while_time_remains() {
     let mut device = TimeLimited::new(Device(false), &InstantTimer(false));
     assert!(poll_once(device.receive(Opcode::QueryReading)).is_pending());
+}
+
+/// Bluetooth that connects to the device at once, or never.
+struct Connector(bool);
+
+impl DeviceConnector for Connector {
+    type Transport = Device;
+
+    async fn connect(&self, _address: &DeviceAddress) -> Result<Device, PortError> {
+        Device(self.0).answer(Device(true)).await
+    }
+}
+
+fn address() -> DeviceAddress {
+    DeviceAddress::new("AA:BB:CC:DD:EE:FF").unwrap()
+}
+
+#[test]
+fn a_connection_made_in_time_is_time_limited() {
+    let timer = InstantTimer(true);
+    let Poll::Ready(Ok(mut device)) = poll_once(connect_in_time(&Connector(true), &address(), &timer)) else {
+        panic!("connected at once")
+    };
+    assert!(matches!(poll_once(device.receive(Opcode::QueryReading)), Poll::Ready(Ok(_))));
+}
+
+#[test]
+fn connecting_that_does_not_end_in_time_fails() {
+    let result = poll_once(connect_in_time(&Connector(false), &address(), &InstantTimer(true)));
+    let Poll::Ready(Err(error)) = result else { panic!("connecting failed at once") };
+    assert_eq!(error.to_string(), "The device did not answer in time.");
 }

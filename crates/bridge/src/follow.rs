@@ -2,7 +2,7 @@
 
 use bsg_001_application::follow::{Followed, Noticed, Tracking, wait_after};
 use bsg_001_application::read::read;
-use bsg_001_application::{Clock, DeviceTransport, OperationError, TimeLimited, Timer};
+use bsg_001_application::{Attempts, Clock, DeviceTransport, OperationError, TimeLimited, Timer};
 
 use crate::published::publish_minute;
 use crate::{Log, Publisher};
@@ -19,6 +19,7 @@ pub(crate) enum Interruption {
 pub(crate) async fn follow_device(
     device: &mut TimeLimited<'_, impl DeviceTransport, impl Timer>,
     tracking: &mut Tracking,
+    attempts: &mut Attempts,
     publisher: &impl Publisher,
     clock: &impl Clock,
     timer: &impl Timer,
@@ -33,6 +34,8 @@ pub(crate) async fn follow_device(
             Ok(followed) => followed,
             Err(error) => return Interruption::Lost(error),
         };
+        // The device answers again, so the failures, if any, are over.
+        attempts.succeeded();
         match &followed {
             Followed::Duplicate => {}
             Followed::Stopped => log.log("The device stopped measuring."),

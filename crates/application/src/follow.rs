@@ -7,6 +7,7 @@ use bsg_001_domain::minute::{DeviceMinute, DeviceMinutes, Session, Succession};
 use bsg_001_domain::reading::{DoseRate, Reading};
 
 use crate::OperationError;
+use crate::run::Prepared;
 
 /// How long after the device's minute begins to read it: its values change by the first second of the minute, and a read takes a second or two.
 const MARGIN: Duration = Duration::from_secs(3);
@@ -78,6 +79,13 @@ impl Followed {
 }
 
 impl Tracking {
+    /// Follow on from putting the device into measuring without recording: starting it begins a session that holds what it counted while stopped, so it is followed from scratch.
+    pub fn after(&mut self, prepared: Prepared) {
+        if prepared == Prepared::Started {
+            *self = Self::default();
+        }
+    }
+
     /// Follow the device to `reading`, read when the computer's clock showed `now`.
     pub fn follow(&mut self, reading: &Reading, now: Option<ClockTime>) -> Result<Followed, OperationError> {
         if !reading.is_measuring() {

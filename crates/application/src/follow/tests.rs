@@ -6,6 +6,7 @@ use bsg_001_domain::reading::{DoseRate, Reading};
 
 use crate::OperationError;
 use crate::follow::{Followed, Noticed, Tracking, wait_after};
+use crate::run::Prepared;
 
 /// A reading in `minutes:seconds` of measuring time, with an average and a last minute of `pulses` each.
 fn reading(minutes: u8, seconds: u8, average_pulses: u16, last_minute_pulses: u16) -> Reading {
@@ -132,4 +133,18 @@ fn a_reading_whose_measuring_time_is_no_real_time_is_invalid() {
 fn waits_until_3_seconds_into_the_next_minute_of_the_device() {
     assert_eq!(wait_after(&reading(30, 0, 0, 0)), Duration::from_secs(63));
     assert_eq!(wait_after(&reading(45, 38, 0, 0)), Duration::from_secs(25));
+}
+
+#[test]
+fn a_device_the_bridge_started_begins_a_session_followed_from_scratch() {
+    let mut tracking = following();
+    tracking.after(Prepared::Started);
+    assert_eq!(tracking.follow(&reading(0, 0, 10, 1), at(13 * 60 + 3)).unwrap(), fresh(None, None, None));
+}
+
+#[test]
+fn a_device_left_as_it_was_goes_on_with_its_session() {
+    let mut tracking = following();
+    tracking.after(Prepared::Untouched);
+    assert_eq!(tracking.follow(&reading(43, 8, 10, 1), at(13 * 60 + 8)).unwrap(), fresh(Some(50), Some(50), None));
 }

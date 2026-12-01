@@ -25,4 +25,4 @@ pub use error::OperationError;
 pub use ports::{Clock, DeviceConnector, DeviceScanner, DeviceTransport, PortError, Timer};
 pub use retry::{Attempts, Retry};
 pub use session::on_device;
-pub use time_limited::TimeLimited;
+pub use time_limited::{TimeLimited, connect_in_time};
