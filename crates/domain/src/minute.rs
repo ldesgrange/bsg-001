@@ -3,6 +3,8 @@
 //! The device counts pulses minute by minute of its measuring time: the one-minute value holds the pulses of the last complete minute, and the average those of the last ten.
 //! Both change only when one of those minutes ends, so a reading is labelled with the minute it was read in.
 
+use core::fmt::{self, Display, Formatter};
+use core::num::NonZeroU32;
 use core::time::Duration;
 
 use crate::reading::MeasuringTime;
@@ -19,9 +21,28 @@ pub enum Succession {
     /// The minute after it.
     Next,
     /// A later minute, after minutes that were not read.
-    Later { skipped: u32 },
+    Later { skipped: DeviceMinutes },
     /// A minute of a new session: the device was started again since.
     NewSession,
+}
+
+/// A number of minutes of the device, at least one, such as those skipped between two readings.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DeviceMinutes(NonZeroU32);
+
+impl DeviceMinutes {
+    /// That many minutes, unless there are none.
+    #[must_use]
+    pub fn new(count: u32) -> Option<Self> {
+        NonZeroU32::new(count).map(Self)
+    }
+}
+
+impl Display for DeviceMinutes {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        let count = self.0.get();
+        write!(formatter, "{count} device {}", if count == 1 { "minute" } else { "minutes" })
+    }
 }
 
 /// Each clock counts in whole minutes, so the device's and the computer's can differ by one minute with nothing wrong.
@@ -49,7 +70,9 @@ impl DeviceMinute {
         match minutes {
             0 => Succession::Same,
             1 => Succession::Next,
-            _ => Succession::Later { skipped: minutes - 1 },
+            skipped => Succession::Later {
+                skipped: DeviceMinutes::new(skipped - 1).expect("at least one minute between"),
+            },
         }
     }
 

@@ -1,6 +1,8 @@
 use core::time::Duration;
 
-use crate::minute::{DeviceMinute, Session, Succession};
+use alloc::string::ToString;
+
+use crate::minute::{DeviceMinute, DeviceMinutes, Session, Succession};
 use crate::reading::{MeasuringTime, Reading};
 
 fn time(days: u8, hours: u8, minutes: u8, seconds: u8) -> MeasuringTime {
@@ -31,6 +33,10 @@ fn the_next_minute_begins_when_the_seconds_come_back_to_zero() {
     assert_eq!(time(0, 0, 12, 59).until_next_minute(), Duration::from_secs(1));
 }
 
+fn skipped(count: u32) -> DeviceMinutes {
+    DeviceMinutes::new(count).unwrap()
+}
+
 const A_MINUTE_LATER: Option<Duration> = Some(Duration::from_secs(63));
 
 #[test]
@@ -46,7 +52,10 @@ fn the_minute_after_follows_the_last_one() {
 
 #[test]
 fn a_later_minute_skips_those_in_between() {
-    assert_eq!(minute(15).after(minute(12), Some(Duration::from_secs(3 * 60 + 35))), Succession::Later { skipped: 2 });
+    assert_eq!(
+        minute(15).after(minute(12), Some(Duration::from_secs(3 * 60 + 35))),
+        Succession::Later { skipped: skipped(2) }
+    );
 }
 
 #[test]
@@ -62,12 +71,15 @@ fn a_device_that_counted_two_minutes_fewer_than_the_computer_started_a_new_sessi
 
 #[test]
 fn clocks_that_differ_by_less_than_two_minutes_are_still_in_step() {
-    assert_eq!(minute(20).after(minute(8), Some(Duration::from_secs(13 * 60 + 59))), Succession::Later { skipped: 11 });
+    assert_eq!(
+        minute(20).after(minute(8), Some(Duration::from_secs(13 * 60 + 59))),
+        Succession::Later { skipped: skipped(11) }
+    );
 }
 
 #[test]
 fn without_the_computer_s_time_only_the_device_minutes_count() {
-    assert_eq!(minute(20).after(minute(8), None), Succession::Later { skipped: 11 });
+    assert_eq!(minute(20).after(minute(8), None), Succession::Later { skipped: skipped(11) });
 }
 
 #[test]
@@ -89,4 +101,15 @@ fn a_session_first_read_in_its_first_minutes_trusts_nothing_before_them() {
     let session = Session::first_read_in(minute(0));
     assert!(!session.trusts_one_minute(minute(0)));
     assert!(!session.trusts_average(minute(5)));
+}
+
+#[test]
+fn a_number_of_device_minutes_is_never_zero() {
+    assert_eq!(DeviceMinutes::new(0), None);
+}
+
+#[test]
+fn a_number_of_device_minutes_reads_in_the_singular_or_the_plural() {
+    assert_eq!(skipped(1).to_string(), "1 device minute");
+    assert_eq!(skipped(2).to_string(), "2 device minutes");
 }

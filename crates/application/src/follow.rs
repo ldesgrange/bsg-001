@@ -6,7 +6,7 @@ use core::task::Poll;
 use core::time::Duration;
 
 use bsg_001_domain::logging::ClockTime;
-use bsg_001_domain::minute::{DeviceMinute, Session, Succession};
+use bsg_001_domain::minute::{DeviceMinute, DeviceMinutes, Session, Succession};
 use bsg_001_domain::reading::{DoseRate, Reading};
 
 use crate::OperationError;
@@ -70,6 +70,8 @@ pub struct Tracking {
 pub enum Followed {
     /// A minute already used, which is discarded.
     Duplicate,
+    /// The device is stopped, so it has nothing to tell.
+    Stopped,
     /// A minute not used before, with the values that can be trusted, and what was noticed on the way.
     Fresh {
         average: Option<DoseRate>,
@@ -82,14 +84,34 @@ pub enum Followed {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Noticed {
     /// Minutes were not read, and their values are lost.
-    Missed { minutes: u32 },
+    Missed { minutes: DeviceMinutes },
     /// The device started a new session since the last reading.
     NewSession,
+}
+
+impl Followed {
+    /// Whether the device must be put back into measuring without recording: it is stopped, or it started a new session, which may record.
+    ///
+    /// The values of the first minute read of a new session are not trusted, so checking it loses nothing.
+    #[must_use]
+    pub fn calls_for_service(&self) -> bool {
+        matches!(
+            self,
+            Self::Stopped
+                | Self::Fresh {
+                    noticed: Some(Noticed::NewSession),
+                    ..
+                }
+        )
+    }
 }
 
 impl Tracking {
     /// Follow the device to `reading`, read when the computer's clock showed `now`.
     pub fn follow(&mut self, reading: &Reading, now: Option<ClockTime>) -> Result<Followed, OperationError> {
+        if !reading.is_measuring() {
+            return Ok(Followed::Stopped);
+        }
         let minute = DeviceMinute::of(reading.measuring_time).ok_or(OperationError::InvalidReading)?;
         let (session, noticed) = match &self.last {
             None => (Session::first_read_in(minute), None),

@@ -22,10 +22,9 @@ pub(crate) async fn prepare_device<C: DeviceConnector>(
         match connect_and_prepare(address, connector, clock, log, attempts).await {
             Ok((device, prepared)) => {
                 attempts.succeeded();
-                log.log(match prepared {
-                    Prepared::Untouched => "The device already measures without recording.",
-                    Prepared::Started => "Started measuring without recording.",
-                });
+                if prepared == Prepared::Untouched {
+                    log.log("The device already measures without recording.");
+                }
                 return (device, prepared);
             }
             Err(error) => retry_after(&error, attempts, timer, log).await,
@@ -51,12 +50,7 @@ async fn connect_and_prepare<C: DeviceConnector>(
     attempts: &mut Attempts,
 ) -> Result<(C::Transport, Prepared), OperationError> {
     let mut device = connector.connect(address).await?;
-    let mut warn = |warning: String| {
-        if attempts.warned(&warning) {
-            log.log(&format!("Warning: {warning}"));
-        }
-    };
-    match measure_without_recording(&mut device, clock, &mut warn).await {
+    match put_back_into_service(&mut device, clock, log, attempts).await {
         Ok(prepared) => Ok((device, prepared)),
         Err(error) => {
             // The next attempt makes a new connection, so a failure to end this one changes nothing.
@@ -64,4 +58,18 @@ async fn connect_and_prepare<C: DeviceConnector>(
             Err(error)
         }
     }
+}
+
+/// Put the device into measuring without recording over a connection already made, and log it when it had to be started.
+pub(crate) async fn put_back_into_service(device: &mut impl DeviceTransport, clock: &impl Clock, log: &impl Log, attempts: &mut Attempts) -> Result<Prepared, OperationError> {
+    let mut warn = |warning: String| {
+        if attempts.warned(&warning) {
+            log.log(&format!("Warning: {warning}"));
+        }
+    };
+    let prepared = measure_without_recording(device, clock, &mut warn).await?;
+    if prepared == Prepared::Started {
+        log.log("Started measuring without recording.");
+    }
+    Ok(prepared)
 }

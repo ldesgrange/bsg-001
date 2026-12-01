@@ -4,6 +4,7 @@ use core::task::{Context, Poll, Waker};
 use core::time::Duration;
 
 use bsg_001_domain::logging::ClockTime;
+use bsg_001_domain::minute::DeviceMinutes;
 use bsg_001_domain::reading::{DoseRate, Reading};
 
 use crate::OperationError;
@@ -15,6 +16,15 @@ fn reading(minutes: u8, seconds: u8, average_pulses: u16, last_minute_pulses: u1
     let [average_low, average_high] = (average_pulses * 5).to_le_bytes();
     let [last_low, last_high] = (last_minute_pulses * 5).to_le_bytes();
     Reading::decode(&[1, 0, 0, minutes, seconds, average_low, average_high, last_low, last_high, 198, 0]).unwrap()
+}
+
+fn minutes(count: u32) -> DeviceMinutes {
+    DeviceMinutes::new(count).unwrap()
+}
+
+/// A reading of a stopped device, whose measuring time is left as it was.
+fn stopped(minutes: u8, seconds: u8) -> Reading {
+    Reading::decode(&[0, 0, 0, minutes, seconds, 0, 0, 0, 0, 198, 0]).unwrap()
 }
 
 /// The computer's clock, `seconds` after some start.
@@ -50,7 +60,7 @@ fn trusts_nothing_of_the_first_minute_read_nor_the_one_minute_value_of_the_next(
 fn trusts_the_average_once_ten_minutes_began_after_the_first_one_read() {
     let mut tracking = Tracking::default();
     tracking.follow(&reading(30, 0, 10, 1), at(0)).unwrap();
-    let missed = Some(Noticed::Missed { minutes: 9 });
+    let missed = Some(Noticed::Missed { minutes: minutes(9) });
     assert_eq!(tracking.follow(&reading(40, 3, 10, 1), at(603)).unwrap(), fresh(None, Some(50), missed));
     assert_eq!(tracking.follow(&reading(41, 3, 10, 1), at(663)).unwrap(), fresh(Some(50), Some(50), None));
 }
@@ -70,7 +80,7 @@ fn discards_a_minute_read_again() {
 fn tells_how_many_minutes_were_missed() {
     let mut tracking = following();
     let followed = tracking.follow(&reading(45, 38, 10, 1), at(15 * 60 + 38)).unwrap();
-    assert_eq!(followed, fresh(Some(50), Some(50), Some(Noticed::Missed { minutes: 2 })));
+    assert_eq!(followed, fresh(Some(50), Some(50), Some(Noticed::Missed { minutes: minutes(2) })));
 }
 
 #[test]
@@ -91,6 +101,28 @@ fn starts_over_with_a_session_that_counted_fewer_minutes_than_the_computer() {
     tracking.follow(&reading(8, 3, 10, 1), at(3 * 60 + 3)).unwrap();
     let followed = tracking.follow(&reading(20, 38, 10, 1), at(24 * 60 + 18)).unwrap();
     assert_eq!(followed, fresh(None, None, Some(Noticed::NewSession)));
+}
+
+#[test]
+fn a_stopped_device_is_no_duplicate_but_calls_for_putting_it_back_into_service() {
+    let mut tracking = following();
+    let followed = tracking.follow(&stopped(42, 3), at(13 * 60 + 3)).unwrap();
+    assert_eq!(followed, Followed::Stopped);
+    assert!(followed.calls_for_service());
+}
+
+#[test]
+fn a_new_session_calls_for_checking_the_state_of_the_device() {
+    let mut tracking = following();
+    assert!(tracking.follow(&reading(0, 33, 10, 1), at(14 * 60 + 3)).unwrap().calls_for_service());
+}
+
+#[test]
+fn following_minutes_calls_for_nothing() {
+    let mut tracking = following();
+    assert!(!tracking.follow(&reading(43, 3, 10, 1), at(13 * 60 + 3)).unwrap().calls_for_service());
+    assert!(!tracking.follow(&reading(45, 3, 10, 1), at(15 * 60 + 3)).unwrap().calls_for_service());
+    assert!(!tracking.follow(&reading(45, 3, 10, 1), at(15 * 60 + 33)).unwrap().calls_for_service());
 }
 
 #[test]

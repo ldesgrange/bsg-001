@@ -214,7 +214,7 @@ From 15:00, the bridge publishes its first ten-minute average at 26:21.
 ## New sessions
 
 Starting the device resets its measuring time, except the days, so a device minute earlier than the last one read means that the device started a new session.
-The bridge logs it, and trusts the new session as after any start.
+The bridge logs it, makes sure the device still measures without recording, and trusts the new session as after any start.
 
 ### A restarted device
 
@@ -229,6 +229,27 @@ The bridge logs:
 ```text
 The device already measures without recording.
 The device started a new session.
+```
+
+### A device stopped while the bridge runs
+
+The bridge does not defer to changes made to the device while it runs.
+When it reads that the device is stopped, it logs it, starts the device again over the same connection, and trusts the new session as after any start.
+
+[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)
+
+It is stopped at 13:30.
+The bridge runs for 15 more minutes.
+The bridge starts the device.
+The bridge connects to the device only once.
+From 14:00, the bridge publishes its first one-minute rate at 16:06.
+From 14:00, the bridge publishes its first ten-minute average at 25:06.
+The bridge logs:
+
+```text
+The device already measures without recording.
+The device stopped measuring.
+Started measuring without recording.
 ```
 
 ### A restart nobody saw

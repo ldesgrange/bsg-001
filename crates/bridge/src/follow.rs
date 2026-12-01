@@ -6,7 +6,15 @@ use bsg_001_application::{Clock, DeviceTransport, OperationError, Timer};
 use crate::published::publish_minute;
 use crate::{Log, Publisher};
 
-/// Read the device once a minute of its own, and publish the values that can be trusted, until a read fails or does not end in time.
+/// Why the bridge stopped following the device.
+pub(crate) enum Interruption {
+    /// A read failed or did not end in time, so the connection is taken as lost.
+    Lost(OperationError),
+    /// The device must be put back into measuring without recording.
+    OutOfService,
+}
+
+/// Read the device once a minute of its own, and publish the values that can be trusted, until a read fails or the device must be put back into service.
 pub(crate) async fn follow_device(
     device: &mut impl DeviceTransport,
     tracking: &mut Tracking,
@@ -14,21 +22,28 @@ pub(crate) async fn follow_device(
     clock: &impl Clock,
     timer: &impl Timer,
     log: &impl Log,
-) -> OperationError {
+) -> Interruption {
     loop {
         let reading = match read_in_time(device, timer).await {
             Ok(reading) => reading,
-            Err(error) => return error,
+            Err(error) => return Interruption::Lost(error),
         };
-        match tracking.follow(&reading, clock.now()) {
-            Err(error) => return error,
-            Ok(Followed::Duplicate) => {}
-            Ok(Followed::Fresh { average, one_minute, noticed }) => {
+        let followed = match tracking.follow(&reading, clock.now()) {
+            Ok(followed) => followed,
+            Err(error) => return Interruption::Lost(error),
+        };
+        match &followed {
+            Followed::Duplicate => {}
+            Followed::Stopped => log.log("The device stopped measuring."),
+            Followed::Fresh { average, one_minute, noticed } => {
                 if let Some(noticed) = noticed {
-                    log.log(&describe(noticed));
+                    log.log(&describe(*noticed));
                 }
-                publish_minute(publisher, average, one_minute).await;
+                publish_minute(publisher, *average, *one_minute).await;
             }
+        }
+        if followed.calls_for_service() {
+            return Interruption::OutOfService;
         }
         timer.wait(wait_after(&reading)).await;
     }
@@ -36,8 +51,7 @@ pub(crate) async fn follow_device(
 
 fn describe(noticed: Noticed) -> String {
     match noticed {
-        Noticed::Missed { minutes: 1 } => "Missed the readings of 1 device minute.".to_owned(),
-        Noticed::Missed { minutes } => format!("Missed the readings of {minutes} device minutes."),
+        Noticed::Missed { minutes } => format!("Missed the readings of {minutes}."),
         Noticed::NewSession => "The device started a new session.".to_owned(),
     }
 }
