@@ -76,7 +76,7 @@ Started measuring without recording.
 The bridge never gives up on the device.
 When the device cannot be reached, or a command to it fails, the bridge disconnects, waits, connects again and starts over.
 It waits 5 seconds after the first failure, and twice as long after each failure that follows, up to 5 minutes.
-It logs a failure once, when it first happens, not on every attempt, and logs again once the device measures without recording.
+It logs a failure when it first happens or changes, not on every attempt, and logs again once the device measures without recording.
 Nothing reaches the broker in the meantime.
 
 ### A device out of reach
@@ -112,7 +112,7 @@ The wait between two attempts stops growing at 5 minutes.
 A BSG-001 at address "AA:BB:CC:DD:EE:FF" is nearby.
 It is stopped.
 It is out of reach for the first 1200 seconds.
-The bridge runs for 25 minutes.
+The bridge runs for 21 minutes.
 The bridge tries to reach the device at these times after it starts:
 
 | elapsed seconds |
@@ -186,6 +186,24 @@ Started measuring without recording.
 ```
 
 Nothing reaches the broker.
+
+### A start that does not reach a device holding records
+
+The warning that starting erases the records is logged once, not on every attempt to start.
+
+A BSG-001 at address "AA:BB:CC:DD:EE:FF" is nearby.
+It is stopped, holding 12 records.
+The first start command it is sent does not reach it.
+The bridge runs for 2 minutes.
+The bridge starts the device.
+The device measures without recording, and holds no records.
+The bridge logs:
+
+```text
+Warning: starting a run erases the 12 records the device holds.
+Error: The command did not reach the device. Retrying.
+Started measuring without recording.
+```
 
 ### A device that does not start
 

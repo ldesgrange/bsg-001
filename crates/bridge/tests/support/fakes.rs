@@ -74,10 +74,11 @@ impl Timer for FakeClock {
     }
 }
 
-/// A message that reached the broker, with the time the clock showed when it was published.
+/// A message that reached the broker, with the time the clock showed when it was published, and how long after the start that was.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Published {
     pub at: Option<ClockTime>,
+    pub elapsed: Duration,
     pub topic: Topic,
     pub payload: String,
 }
@@ -119,6 +120,7 @@ impl Publisher for FakePublisher {
         }
         self.published.borrow_mut().push(Published {
             at: self.clock.now(),
+            elapsed: self.clock.elapsed(),
             topic: topic.clone(),
             payload: payload.to_owned(),
         });
@@ -133,6 +135,17 @@ pub enum Command {
     Start,
 }
 
+/// Something that happens to the device at a given time, without the bridge.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Event {
+    /// The device is stopped and started again at once, so its measuring time restarts.
+    Restart,
+    Stop,
+}
+
+/// A stretch of time, from the start of the example.
+type Stretch = (Duration, Duration);
+
 /// What the device does, and what the bridge did to it.
 #[derive(Default)]
 struct DeviceState {
@@ -140,8 +153,24 @@ struct DeviceState {
     /// The logging duration in days, zero for measuring without recording.
     days: u8,
     records: u16,
-    /// How long after the start of the example the device stays out of reach.
-    out_of_reach_for: Duration,
+    /// When the measuring time of the session was zero, in seconds from the start of the example.
+    session_began: i64,
+    /// The pulses the sensor counts in each minute.
+    pulses_per_minute: u32,
+    /// The pulses counted while stopped, which the first minute of the next session holds.
+    counted_while_stopped: u32,
+    /// The pulses counted while stopped that the first minute of this session holds.
+    first_minute_extra: u32,
+    /// Pulses counted on top of the usual ones, by minute of the session.
+    extra: Vec<(i64, u32)>,
+    /// When the device cannot be reached: connecting fails, and so does reading over a connection made before.
+    out_of_reach: Vec<Stretch>,
+    /// When the device does not answer: connecting fails, and a read over a connection made before never ends.
+    silent: Vec<Stretch>,
+    /// What happens to the device, and when, oldest first.
+    events: Vec<(Duration, Event)>,
+    /// When the device answers a read with the reading it gave a minute earlier.
+    stale_reads: Vec<Duration>,
     /// Commands lost on their way to the device, each once.
     lost: Vec<Command>,
     /// Commands the device receives but does not carry out, each once.
@@ -150,20 +179,68 @@ struct DeviceState {
     carried_out: Vec<Command>,
 }
 
-/// A device that answers the bridge's queries and carries out its commands.
+impl DeviceState {
+    /// The pulses counted in this minute of the session.
+    fn pulses_in(&self, minute: i64) -> u32 {
+        if minute < 0 {
+            return 0;
+        }
+        let first = if minute == 0 { self.first_minute_extra } else { 0 };
+        let extra: u32 = self.extra.iter().filter(|(at, _)| *at == minute).map(|(_, pulses)| pulses).sum();
+        self.pulses_per_minute + first + extra
+    }
+
+    /// The content of the reply to a reading query, at `seconds` from the start of the example.
+    fn reading(&self, seconds: i64) -> Vec<u8> {
+        let measuring_time = if self.measuring {
+            u32::try_from(seconds - self.session_began).expect("a measuring time")
+        } else {
+            0
+        };
+        let minute = i64::from(measuring_time / 60);
+        // Both values count five hundredths of a µSv/h per pulse: the last minute's pulses, and those of the last ten minutes.
+        let one_minute = self.pulses_in(minute - 1) * 5;
+        let average: u32 = (minute - 10..minute).map(|minute| self.pulses_in(minute)).sum::<u32>() * 5;
+        let part = |value: u32| u8::try_from(value).expect("a part of the measuring time");
+        let mut content = vec![
+            u8::from(self.measuring),
+            part(measuring_time / 86_400),
+            part(measuring_time % 86_400 / 3600),
+            part(measuring_time % 3600 / 60),
+            part(measuring_time % 60),
+        ];
+        for value in [average, one_minute, 198] {
+            content.extend_from_slice(&u16::try_from(value).expect("a value the device can send").to_le_bytes());
+        }
+        content
+    }
+
+    fn start(&mut self, seconds: i64) {
+        self.session_began = seconds;
+        self.first_minute_extra = std::mem::take(&mut self.counted_while_stopped);
+    }
+}
+
+/// A device that measures in minutes of its own measuring time, answers the bridge's queries and carries out its commands.
 ///
 /// Clones share the device, as connections to the same device do.
 #[derive(Clone)]
 pub struct FakeDevice {
     address: DeviceAddress,
+    clock: FakeClock,
     state: Rc<RefCell<DeviceState>>,
 }
 
+fn within(stretches: &[Stretch], now: Duration) -> bool {
+    stretches.iter().any(|(from, until)| (*from..*until).contains(&now))
+}
+
 impl FakeDevice {
-    /// A device that measures without recording and holds no records.
-    pub fn at(address: &str) -> Self {
+    /// A device that has just started measuring without recording, and holds no records.
+    pub fn at(address: &str, clock: &FakeClock) -> Self {
         let device = Self {
             address: DeviceAddress::new(address).expect("a valid device address"),
+            clock: clock.clone(),
             state: Rc::default(),
         };
         device.set(true, 0, 0);
@@ -180,8 +257,49 @@ impl FakeDevice {
         (state.measuring, state.days, state.records) = (measuring, days, records);
     }
 
+    /// Measure without recording, having started `duration` ago.
+    pub fn measure_for(&self, duration: Duration) {
+        self.set(true, 0, 0);
+        self.state.borrow_mut().session_began = self.seconds() - i64::try_from(duration.as_secs()).expect("a duration");
+    }
+
+    pub fn count_per_minute(&self, pulses: u32) {
+        self.state.borrow_mut().pulses_per_minute = pulses;
+    }
+
+    pub fn count_while_stopped(&self, pulses: u32) {
+        self.state.borrow_mut().counted_while_stopped = pulses;
+    }
+
+    /// Count `pulses` more in the minute of the session in progress `at` that time.
+    pub fn count_more_at(&self, at: Duration, pulses: u32) {
+        let mut state = self.state.borrow_mut();
+        let minute = (Self::seconds_at(at) - state.session_began).div_euclid(60);
+        state.extra.push((minute, pulses));
+    }
+
     pub fn stay_out_of_reach_for(&self, duration: Duration) {
-        self.state.borrow_mut().out_of_reach_for = duration;
+        self.stay_out_of_reach(Duration::ZERO, duration);
+    }
+
+    pub fn stay_out_of_reach(&self, from: Duration, until: Duration) {
+        self.state.borrow_mut().out_of_reach.push((from, until));
+    }
+
+    pub fn stay_silent(&self, from: Duration, until: Duration) {
+        self.state.borrow_mut().silent.push((from, until));
+    }
+
+    pub fn restart_at(&self, at: Duration) {
+        self.happen(at, Event::Restart);
+    }
+
+    pub fn stop_at(&self, at: Duration) {
+        self.happen(at, Event::Stop);
+    }
+
+    pub fn answer_stale_at(&self, at: Duration) {
+        self.state.borrow_mut().stale_reads.push(at);
     }
 
     pub fn lose_next(&self, command: Command) {
@@ -203,7 +321,51 @@ impl FakeDevice {
         self.state.borrow().carried_out.clone()
     }
 
+    /// Whether the device can be connected to now.
+    fn reachable(&self) -> bool {
+        let now = self.clock.elapsed();
+        let state = self.state.borrow();
+        !within(&state.out_of_reach, now) && !within(&state.silent, now)
+    }
+
+    fn happen(&self, at: Duration, event: Event) {
+        let mut state = self.state.borrow_mut();
+        state.events.push((at, event));
+        state.events.sort_by_key(|(at, _)| *at);
+    }
+
+    fn seconds_at(at: Duration) -> i64 {
+        i64::try_from(at.as_secs()).expect("a time within the example")
+    }
+
+    fn seconds(&self) -> i64 {
+        Self::seconds_at(self.clock.elapsed())
+    }
+
+    /// Bring the device up to now: what happened to it since it was last used, and whether the connection still works.
+    async fn catch_up(&self) -> Result<(), PortError> {
+        let now = self.clock.elapsed();
+        {
+            let mut state = self.state.borrow_mut();
+            while let Some((at, event)) = state.events.first().copied().filter(|(at, _)| *at <= now) {
+                state.events.remove(0);
+                match event {
+                    Event::Restart => state.start(Self::seconds_at(at)),
+                    Event::Stop => state.measuring = false,
+                }
+            }
+            if within(&state.out_of_reach, now) {
+                return Err("The connection to the device was lost.".into());
+            }
+        }
+        if within(&self.state.borrow().silent, now) {
+            std::future::pending::<()>().await;
+        }
+        Ok(())
+    }
+
     fn carry_out(&self, command: Command, days: u8) -> Result<(), PortError> {
+        let seconds = self.seconds();
         let mut state = self.state.borrow_mut();
         if let Some(index) = state.lost.iter().position(|lost| *lost == command) {
             state.lost.remove(index);
@@ -213,11 +375,12 @@ impl FakeDevice {
             state.ignored.remove(index);
             return Ok(());
         }
-        // Starting erases the records of the previous run, and stopping keeps them.
+        // Starting erases the records of the previous run and restarts the measuring time, and stopping keeps the records.
         state.measuring = command == Command::Start;
         state.days = days;
         if command == Command::Start {
             state.records = 0;
+            state.start(seconds);
         }
         state.carried_out.push(command);
         Ok(())
@@ -229,6 +392,7 @@ const REPLY_LENGTH: usize = 20;
 
 impl DeviceTransport for FakeDevice {
     async fn write(&mut self, message: &[u8]) -> Result<(), PortError> {
+        self.catch_up().await?;
         match message {
             [START_STOP, 2, run, days] => self.carry_out(if *run == 1 { Command::Start } else { Command::Stop }, *days),
             // Queries are answered when their reply is awaited, and the clock the device stamps a run with does not matter here.
@@ -237,10 +401,13 @@ impl DeviceTransport for FakeDevice {
     }
 
     async fn receive(&mut self, query: Opcode) -> Result<Vec<u8>, PortError> {
+        self.catch_up().await?;
+        let now = self.clock.elapsed();
         let state = self.state.borrow();
         let [low, high] = state.records.to_le_bytes();
         let content = match query {
-            Opcode::QueryReading => vec![u8::from(state.measuring), 0, 0, 12, 18, 5, 0, 5, 0, 198, 0],
+            Opcode::QueryReading if state.stale_reads.contains(&now) => state.reading(self.seconds() - 60),
+            Opcode::QueryReading => state.reading(self.seconds()),
             Opcode::QueryLoggingState => vec![state.days, 0, 0, 0, 0, 0, 0, 10, low, high, 0],
             _ => return Err(format!("The fake device does not answer {query:?}.").into()),
         };
@@ -294,7 +461,7 @@ impl DeviceConnector for FakeConnector {
         self.attempts.borrow_mut().push(now);
         self.device
             .iter()
-            .find(|device| device.address == *address && now >= device.state.borrow().out_of_reach_for)
+            .find(|device| device.address == *address && device.reachable())
             .cloned()
             .ok_or_else(|| format!("Device {address} was not found.").into())
     }

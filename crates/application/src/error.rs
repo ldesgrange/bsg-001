@@ -9,6 +9,8 @@ use crate::ports::PortError;
 pub enum OperationError {
     /// The device could not be reached, or stopped answering.
     Device(PortError),
+    /// The device did not answer in time.
+    NoAnswer,
     InvalidLoggingState,
     InvalidReading,
     InvalidName,
@@ -31,6 +33,7 @@ impl Display for OperationError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         let message = match self {
             Self::Device(error) => return error.fmt(formatter),
+            Self::NoAnswer => "The device did not answer in time.",
             Self::InvalidLoggingState => "Invalid logging state reply.",
             Self::InvalidReading => "Invalid reading reply.",
             Self::InvalidName => "Invalid name query reply.",
