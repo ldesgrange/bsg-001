@@ -54,7 +54,11 @@ impl Display for DoseRate {
 /// It can only be built from a battery sensor value, so no other percentage exists.
 /// The levels are built for `NiMH` cells; USB power with cells fitted is untested and unsupported.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum BatteryLevel {
+pub struct BatteryLevel(Charge);
+
+/// What the sensor value says; private, so a level can only come from `BatteryLevel::from_sensor`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Charge {
     UsbPowered,
     Percentage(u8),
 }
@@ -67,7 +71,7 @@ impl BatteryLevel {
     #[must_use]
     pub fn from_sensor(sensor: u16) -> Self {
         if sensor < FIRST_SENSOR_WITH_CELLS {
-            return Self::UsbPowered;
+            return Self(Charge::UsbPowered);
         }
         let percentage = match sensor {
             211.. => 100,
@@ -78,15 +82,15 @@ impl BatteryLevel {
             191..=193 => 10,
             ..=190 => 1,
         };
-        Self::Percentage(percentage)
+        Self(Charge::Percentage(percentage))
     }
 }
 
 impl Display for BatteryLevel {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::UsbPowered => formatter.write_str("USB powered"),
-            Self::Percentage(percentage) => write!(formatter, "{percentage}%"),
+        match self.0 {
+            Charge::UsbPowered => formatter.write_str("USB powered"),
+            Charge::Percentage(percentage) => write!(formatter, "{percentage}%"),
         }
     }
 }
