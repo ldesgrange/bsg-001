@@ -32,7 +32,7 @@ pub struct FakeClock {
 
 impl FakeClock {
     /// Run `task` for `duration` of fake time, moving the clock from one due wait to the next, so that the task never waits for real.
-    pub fn run_for(&self, duration: Duration, mut task: Pin<&mut impl Future>) {
+    pub fn run_for(&self, duration: Duration, mut task: Pin<&mut (impl Future + ?Sized)>) {
         let end = self.elapsed.get() + duration;
         let mut context = Context::from_waker(Waker::noop());
         loop {
@@ -69,18 +69,29 @@ impl Timer for FakeClock {
     }
 }
 
-/// Stands in for the broker: it keeps what the bridge publishes while it can be reached, and refuses it otherwise.
+/// A message that reached the broker, with the time the clock showed when it was published.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Published {
+    pub at: Option<ClockTime>,
+    pub topic: Topic,
+    pub payload: String,
+}
+
+/// Stands in for the broker: it keeps what the bridge publishes, and when, while it can be reached, and refuses it otherwise.
 ///
 /// Clones share what was published.
 #[derive(Clone)]
 pub struct FakePublisher {
+    clock: FakeClock,
     reachable: Rc<Cell<bool>>,
-    published: Rc<RefCell<Vec<(Topic, String)>>>,
+    published: Rc<RefCell<Vec<Published>>>,
 }
 
 impl FakePublisher {
-    pub fn reachable() -> Self {
+    /// A broker that can be reached, which stamps each message with the time `clock` shows.
+    pub fn reachable(clock: &FakeClock) -> Self {
         Self {
+            clock: clock.clone(),
             reachable: Rc::new(Cell::new(true)),
             published: Rc::default(),
         }
@@ -90,8 +101,8 @@ impl FakePublisher {
         self.reachable.set(reachable);
     }
 
-    /// Each topic published on, with its payload, in order.
-    pub fn published(&self) -> Vec<(Topic, String)> {
+    /// Each message that reached the broker, in order.
+    pub fn published(&self) -> Vec<Published> {
         self.published.borrow().clone()
     }
 }
@@ -101,7 +112,11 @@ impl Publisher for FakePublisher {
         if !self.reachable.get() {
             return Err("The broker cannot be reached.".into());
         }
-        self.published.borrow_mut().push((topic.clone(), payload.to_owned()));
+        self.published.borrow_mut().push(Published {
+            at: self.clock.now(),
+            topic: topic.clone(),
+            payload: payload.to_owned(),
+        });
         Ok(())
     }
 }
@@ -148,6 +163,7 @@ impl DeviceTransport for FakeDevice {
 }
 
 /// Stands in for Bluetooth: it connects to the device of the example, if there is one at the address.
+#[derive(Clone)]
 pub struct FakeConnector {
     pub device: Option<FakeDevice>,
 }
