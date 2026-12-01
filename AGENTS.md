@@ -13,8 +13,8 @@ When you implement a feature or fix a bug, you must:
 
 1. Write or update a `*.md` oath before touching production code. 
    The oath describes the behaviour in plain English with concrete examples.
-2. Write or update the matching step definitions in `crates/cli/tests/oaths/`.
-   Varar gives each file of step definitions its own world, so a step that reads or changes the world belongs in `crates/cli/tests/oaths/sessions.rs`.
+2. Write or update the matching step definitions in `crates/cli/tests/oaths/`, or in `crates/bridge/tests/oaths/` for the bridge.
+   Varar gives each file of step definitions its own world, so a step that reads or changes the world belongs in `crates/cli/tests/oaths/sessions.rs`, or in `crates/bridge/tests/oaths/steps.rs` for the bridge.
 3. Run the Varar suite and read the failures.
 4. Implement the production code in small steps, running the suite after each step.
 5. When the suite is green and you believe the feature is complete, review your diff against the engineering principles below, especially what `mise run check` cannot enforce: logic in adapters that belongs in the application, primitives standing in for domain concepts, duplicated knowledge, code built for needs nobody has.
@@ -30,7 +30,8 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
 ## Workflow
 
 - The tool is written in Rust, as a Cargo workspace: one crate per layer.
-  The domain is in `crates/domain`, the application in `crates/application`, the Bluetooth adapters in `crates/bluetooth`, and the command line in `crates/cli`.
+  The domain is in `crates/domain`, the application in `crates/application`, the Bluetooth adapters in `crates/bluetooth`, the command line in `crates/cli`, and the MQTT bridge in `crates/bridge`.
+  The command line and the bridge are the two clients; the repository is mainly for the command line, and the bridge is an add-on kept here for simplicity.
   The root `Cargo.toml` only holds the workspace settings.
   `mise.toml` provisions the Rust toolchain.
 - Use `mise run <task>` for repository operations.
@@ -48,6 +49,13 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
   Pushing a `v*` tag that matches `version` in the root `Cargo.toml` publishes a GitHub release of the Linux x86_64 binary (`.github/workflows/release.yml`); `mise run build` builds the same binary locally.
   `mise run specs-e2e-real` is an explicit hardware opt-in: it runs the oaths a real BSG-001 nearby can reproduce, using the real Bluetooth adapters.
   Bindings must skip the examples a real device cannot reproduce, and an example that changes a real device must put its state back afterwards.
+- The bridge has oaths of its own, apart from the command line's, so neither suite runs the other's examples.
+  They are in `crates/bridge/specs/`, with their bindings in `crates/bridge/tests/oaths/`, their fakes in `crates/bridge/tests/support/fakes.rs`, and their own `varar.config.json` and `varar.lock.json` in `crates/bridge/`.
+  Varar reads the configuration and the lock file from the directory its runner is given, so the root files cover only the command line's oaths in `specs/`.
+  The bridge's oaths are end-to-end only: each example runs the bridge in-process against fake Bluetooth, a fake broker and a fake clock, and describes only what the bridge does to the device and what reaches the broker, never protocol frames.
+  The harness moves the fake clock from one wait to the next instead of waiting, so an example spanning minutes runs at once.
+  `mise run bridge-specs-e2e` runs them, needs no hardware, and is part of `mise run check` and CI.
+  The bridge has no hardware opt-in task yet: one is added once a bridge example can run against a real device.
 
 ## Supply chain
 
@@ -66,9 +74,13 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
   The crates' manifests enforce it: the domain crate has no dependencies and the application crate depends on the domain only.
   Do not add a dependency to either crate; `mise run architecture` checks them against the allow list in each crate's `deny.toml`, and fails if you do.
   Both crates are `#![no_std]`, so they cannot use infrastructure through the standard library either, such as the system clock, threads, files or the network: use `core` and `alloc`, and do not add `extern crate std`.
+- The command line and the bridge never depend on each other: what both need goes in the application, the domain or `crates/bluetooth`.
+  Each client's `deny.toml` bans the other client, and `mise run architecture` fails if either depends on it.
 - Keep Bluetooth access behind application ports.
   The device port carries the device's frames: the protocol is domain knowledge (`crates/domain/src/protocol.rs`), so the Bluetooth adapter only moves bytes and the oaths check the frames against the fakes.
   Unit tests must use fakes/mocks and must not require Bluetooth hardware; mark hardware tests `#[ignore]` so they run only on explicit opt-in.
+- Keep time behind application ports too: `Clock` reads the date and time, and `Timer` waits, so scheduling can run on fake time.
+- The bridge publishes through its `Publisher` port: the bridge decides the topics and payloads, and the MQTT adapter only sends them.
 - Identify BSG-001 devices from an advertised name beginning with `BLE_Gamma`.
   Each device has a random address that never changes, so the address selects a device once it has been discovered.
 

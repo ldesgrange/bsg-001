@@ -1,0 +1,6 @@
+# The command line and the bridge are separate clients: the command line may not depend on the bridge.
+# `mise run architecture` checks its dependency graph against this list.
+[bans]
+# Only the ban matters here: the versions the adapters pull in are not this check's concern.
+multiple-versions = "allow"
+deny = ["bsg-001-bridge"]

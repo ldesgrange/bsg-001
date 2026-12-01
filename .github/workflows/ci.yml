@@ -54,11 +54,16 @@ jobs:
       - name: Run the tests
         run: mise run tests
 
-      # Every specification, run against fake devices.
+      # Every specification of the command line, run against fake devices.
       - name: Run the executable specifications
         id: specs
         if: ${{ !cancelled() }}
         run: mise run specs-e2e
+
+      # The bridge's specifications, run against fake devices, a fake broker and a fake clock.
+      - name: Run the executable specifications of the bridge
+        if: ${{ !cancelled() }}
+        run: mise run bridge-specs-e2e
 
       # On main, the manual is published with the results of the run above, failures included.
       # It is written only when the specifications ran, whether they passed or not.
