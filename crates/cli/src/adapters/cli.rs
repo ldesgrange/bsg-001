@@ -60,8 +60,7 @@ pub enum Command {
     Start {
         #[command(flatten)]
         device: DeviceArgs,
-        /// How long the run records for, from 1 to 31 days.
-        #[arg(long, default_value_t = 10, conflicts_with = "no_logging")]
+        #[arg(long, default_value_t = 10, conflicts_with = "no_logging", help = format!("How long the run records for, from 1 to {}", LoggingDuration::LONGEST_KNOWN_RUN))]
         days: u8,
         /// Measure until stopped, without recording.
         #[arg(long)]

@@ -180,7 +180,7 @@ fn operation_steps(steps: &mut Steps<World>) {
                     .parse()
                     .ok()
                     .and_then(LoggingDuration::of_run)
-                    .ok_or_else(|| HandlerError::new("A run lasts from 1 to 31 days."))?;
+                    .ok_or_else(|| HandlerError::new(format!("A run lasts from 1 to {}.", LoggingDuration::LONGEST_KNOWN_RUN)))?;
                 device = FakeDevice::stopped(ADDRESS);
                 block_on(start(&mut device, duration, &FixedClock::showing(CLOCK), &mut |_| {})).map(drop).map_err(failed)?;
             }
