@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use clap::{Args, Parser, Subcommand};
 
-use bsg_001_application::logging::logging_state;
+use bsg_001_application::logging::checked_logging_state;
 use bsg_001_application::read::read;
 use bsg_001_application::records::records;
 use bsg_001_application::run::{start, stop};
@@ -60,8 +60,7 @@ pub enum Command {
     Start {
         #[command(flatten)]
         device: DeviceArgs,
-        /// How long the run records for, from 1 to 31 days.
-        #[arg(long, default_value_t = 10, conflicts_with = "no_logging")]
+        #[arg(long, default_value_t = 10, conflicts_with = "no_logging", help = format!("How long the run records for, from 1 to {}", LoggingDuration::LONGEST_KNOWN_RUN))]
         days: u8,
         /// Measure until stopped, without recording.
         #[arg(long)]
@@ -311,7 +310,7 @@ async fn execute(
             }
         }
         Command::Logging { device } => {
-            let state = on_device(connector, &given(device)?, async |device| logging_state(device).await).await?;
+            let state = on_device(connector, &given(device)?, async |device| checked_logging_state(device, warn).await).await?;
             Printed::Result(format_logging_state(&state))
         }
         Command::Read { device } => {
@@ -322,7 +321,7 @@ async fn execute(
             let address = given(device)?;
             let format = RecordsFormat::chosen(format.as_deref())?;
             let run = on_device(connector, &address, async |device| {
-                let result = records(device, &mut |done, total| progress.show(done, total)).await;
+                let result = records(device, &mut |done, total| progress.show(done, total), warn).await;
                 progress.clear();
                 result
             })
@@ -338,12 +337,12 @@ async fn execute(
         Command::Start { device, days, no_logging } => {
             let address = given(device)?;
             let duration = if no_logging { Some(LoggingDuration::OFF) } else { LoggingDuration::of_run(days) };
-            let duration = duration.ok_or("A run lasts from 1 to 31 days.")?;
+            let duration = duration.ok_or_else(|| format!("A run lasts from 1 to {}.", LoggingDuration::LONGEST_KNOWN_RUN))?;
             let state = on_device(connector, &address, async |device| start(device, duration, clock, warn).await).await?;
             Printed::Result(format_started(&state))
         }
         Command::Stop { device } => {
-            on_device(connector, &given(device)?, async |device| stop(device).await).await?;
+            on_device(connector, &given(device)?, async |device| stop(device, warn).await).await?;
             Printed::Result("Stopped measuring.".to_owned())
         }
     })

@@ -1,9 +1,10 @@
 //! Downloading the records a device holds.
 
 use crate::OperationError;
-use crate::logging::logging_state;
+use crate::logging::{checked_logging_state, logging_state};
 use crate::ports::DeviceTransport;
 use crate::ports::PortError;
+use alloc::string::String;
 use alloc::vec::Vec;
 use bsg_001_domain::logging::{Download, Run};
 use bsg_001_domain::protocol::{Opcode, command_frame};
@@ -15,10 +16,15 @@ const ATTEMPTS: usize = 3;
 /// `progress` is told how many records have arrived, and how many were announced, after each packet.
 /// The device can write a record between the two queries, so each attempt asks for the logging state again.
 /// An attempt fails when records are lost on the way or do not match the checksum, and the last failure is the one reported.
-pub async fn records(transport: &mut impl DeviceTransport, progress: &mut impl FnMut(u16, u16)) -> Result<Run, OperationError> {
+/// `warn` is told once when the device holds a run longer than any known to work, whose records are downloaded all the same.
+pub async fn records(transport: &mut impl DeviceTransport, progress: &mut impl FnMut(u16, u16), warn: &mut impl FnMut(String)) -> Result<Run, OperationError> {
     let mut failure = OperationError::RecordsMismatch;
-    for _ in 0..ATTEMPTS {
-        let state = logging_state(transport).await?;
+    for attempt in 0..ATTEMPTS {
+        let state = if attempt == 0 {
+            checked_logging_state(transport, warn).await?
+        } else {
+            logging_state(transport).await?
+        };
         if state.records == 0 {
             return Ok(Run::new(state, Vec::new()));
         }

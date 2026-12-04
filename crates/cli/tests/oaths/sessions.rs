@@ -5,7 +5,7 @@
 use bsg_001::adapters::cli::{escape_name, write_result};
 use bsg_001_bluetooth::scanner::device_info_from_advertisement;
 use bsg_001_domain::DeviceLabel;
-use bsg_001_domain::protocol::Opcode;
+use bsg_001_domain::protocol::{Opcode, command_frame};
 use varar::{HandlerError, Steps};
 
 use std::cell::{Cell, RefCell};
@@ -164,6 +164,13 @@ fn device_steps(steps: &mut Steps<World>) {
             // A real device knows when its run started as soon as it holds a record.
             if cell("run started") == Some("unknown") && cell("records").is_some_and(|records| records != "0") {
                 return Ok(world.needing_fake("Records without a start time"));
+            }
+            // The tool never starts a run longer than 31 days, so it cannot put a real device in one.
+            if cell("logging duration")
+                .and_then(|duration| duration.split(' ').next()?.parse::<u8>().ok())
+                .is_some_and(|days| days > 31)
+            {
+                return Ok(world.needing_fake("A logging duration over 31 days"));
             }
             Ok(world)
         },
@@ -435,6 +442,19 @@ fn session_steps(steps: &mut Steps<World>) {
     });
     steps.sensor("A result written to a program that has stopped reading is dropped without an error.", |_world: World| {
         write_result(&mut ClosedPipe, "a result\n").map_err(|error| HandlerError::new(error.to_string()))
+    });
+    steps.sensor("The device is told to stop with a logging duration of {int} days.", |world: World, days: i64| {
+        if hardware() {
+            return Ok(days); // What a real device receives cannot be observed.
+        }
+        let device = world.device.expect("the example describes a device");
+        let stop = command_frame(Opcode::StartStop, &[0]);
+        let sent = device
+            .writes()
+            .iter()
+            .find_map(|frame| frame.strip_prefix(&stop[..1])?.strip_prefix(&[2, 0])?.first().copied());
+        sent.map(i64::from)
+            .ok_or_else(|| HandlerError::new(format!("the device was not told to stop: it received {}", frames(&device))))
     });
     steps.sensor("Nothing but queries is written to the device.", |world: World| {
         if hardware() {

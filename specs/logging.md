@@ -28,6 +28,7 @@ Records: 144
 
 - **Logging duration** is how many days a run records for, from 1 to 31 days, or `off` when the device measures without recording.
   The device stops by itself when a run reaches this duration.
+  Another tool can set a longer run, which the tool shows with a warning (see the edge cases below).
 - **Run started** is the date and time on the device's clock when the run began.
   The tool sets that clock to UTC when it [starts a run](run.md), and labels the time accordingly.
   A run started with the vendor application is stamped with the phone's local time instead, whatever the label says.
@@ -105,6 +106,33 @@ Run started: 2026-12-31 23:59:59 UTC
 Record interval: 60 minutes
 Records: 744
 ```
+
+</details>
+
+<details>
+<summary>A run longer than 31 days</summary>
+
+The tool starts runs of 1 to 31 days only, but the device accepts a longer one from another tool.
+Whether the device records correctly for that long is unknown, so the tool shows the duration the device holds with a warning.
+
+A device at address "AA:BB:CC:DD:EE:FF" reports this logging state:
+
+| logging duration | run started | record interval | records |
+| --- | --- | --- | --- |
+| 40 days | 2026-01-02 03:04:05 | 60 minutes | 144 |
+
+Here is the terminal session:
+
+```console
+$ bsg-001 logging --address AA:BB:CC:DD:EE:FF
+Warning: the device holds a logging duration of 40 days, beyond the 31 days a run is known to support, which may be an invalid configuration.
+Logging duration: 40 days
+Run started: 2026-01-02 03:04:05 UTC
+Record interval: 60 minutes
+Records: 144
+```
+
+[Stopping](run.md) such a run and [downloading its records](records.md) warn the same way.
 
 </details>
 

@@ -1,7 +1,7 @@
 //! Starting and stopping a run.
 
 use crate::OperationError;
-use crate::logging::logging_state;
+use crate::logging::{checked_logging_state, logging_state};
 use crate::ports::{Clock, DeviceTransport};
 use crate::read::read;
 use alloc::borrow::ToOwned;
@@ -40,12 +40,14 @@ pub async fn start(transport: &mut impl DeviceTransport, duration: LoggingDurati
 }
 
 /// Stop the run in progress.
-pub async fn stop(transport: &mut impl DeviceTransport) -> Result<(), OperationError> {
+///
+/// `warn` is told when the device holds a run longer than any known to work, which is stopped all the same.
+pub async fn stop(transport: &mut impl DeviceTransport, warn: &mut impl FnMut(String)) -> Result<(), OperationError> {
     if !read(transport).await?.is_measuring() {
         return Err(OperationError::AlreadyStopped);
     }
-    // The logging duration the device already has is sent back, so that stopping leaves it as it is.
-    let duration = logging_state(transport).await?.duration;
+    // The logging duration the device already has is sent back, so that stopping leaves it as it is, however long it is.
+    let duration = checked_logging_state(transport, warn).await?.duration;
     transport.write(&command_frame(Opcode::StartStop, &[STOP, duration.days()])).await?;
     if read(transport).await?.is_measuring() {
         Err(OperationError::DidNotStop)

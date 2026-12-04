@@ -19,15 +19,19 @@ impl LoggingDuration {
     /// Measuring without recording.
     pub const OFF: Self = Self { days: 0 };
 
+    /// The longest run the device is known to record correctly, and the longest the tool starts.
+    pub const LONGEST_KNOWN_RUN: Self = Self { days: 31 };
+
     /// The duration of a run that records, which lasts from 1 to 31 days.
     #[must_use]
     pub fn of_run(days: u8) -> Option<Self> {
-        (1..=31).contains(&days).then_some(Self { days })
+        (1..=Self::LONGEST_KNOWN_RUN.days).contains(&days).then_some(Self { days })
     }
 
-    /// The duration of a run, or measuring without recording for zero days.
-    fn of_days(days: u8) -> Option<Self> {
-        if days == 0 { Some(Self::OFF) } else { Self::of_run(days) }
+    /// Whether the duration is longer than any run the device is known to record correctly.
+    #[must_use]
+    pub fn is_beyond_known_runs(self) -> bool {
+        self.days > Self::LONGEST_KNOWN_RUN.days
     }
 
     #[must_use]
@@ -200,7 +204,8 @@ impl LoggingState {
             return Err(ProtocolError::TruncatedLoggingState);
         };
         Ok(Self {
-            duration: LoggingDuration::of_days(*days).ok_or(ProtocolError::UnknownLoggingDuration)?,
+            // The device accepts any number of days when a run starts, so any duration it holds is read.
+            duration: LoggingDuration { days: *days },
             started: ClockTime::decode([*year, *month, *day, *hour, *minute, *second]),
             // The device can report no interval at all, which stands for ten minutes.
             interval_minutes: if *interval == 0 { 10 } else { *interval },
