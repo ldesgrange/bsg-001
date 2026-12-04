@@ -338,7 +338,7 @@ async fn execute(
         Command::Start { device, days, no_logging } => {
             let address = given(device)?;
             let duration = if no_logging { Some(LoggingDuration::OFF) } else { LoggingDuration::of_run(days) };
-            let duration = duration.ok_or("A run lasts from 1 to 31 days.")?;
+            let duration = duration.ok_or_else(|| format!("A run lasts from 1 to {}.", LoggingDuration::LONGEST_KNOWN_RUN))?;
             let state = on_device(connector, &address, async |device| start(device, duration, clock, warn).await).await?;
             Printed::Result(format_started(&state))
         }
