@@ -236,6 +236,7 @@ Missed the readings of 2 device minutes.
 ### A device stopped while out of reach
 
 A device found stopped after a reconnect is started again, and its new session is trusted as after any start.
+A device that lost power comes back this way too: a real device came back stopped, with its measuring time at 0 and its clock and logging setup cleared.
 
 [A device measuring for half an hour](#a-device-measuring-for-half-an-hour)
 
@@ -313,7 +314,8 @@ Started measuring without recording.
 A device restarted while out of reach can come back with a measuring time already longer than the last one read, so its minutes do not go back.
 The bridge also compares how many minutes the device counted since the last reading with how many passed on the computer.
 When the device counted at least two minutes fewer, it started a new session.
-This is not yet confirmed on a real device.
+A real device confirmed it: stopped and started again between two readings, it counted 3 minutes where the computer counted 9.
+Readings two minutes apart in the same session stayed within the allowance.
 
 A BSG-001 at address "AA:BB:CC:DD:EE:FF" is nearby.
 It has measured without recording for 5 minutes.

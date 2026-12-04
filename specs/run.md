@@ -114,6 +114,7 @@ Started measuring without recording.
 
 - The first record of a run holds everything the sensor counted while the device was stopped, which is why [the records](records.md) leave it out.
 - The measuring time shown by [reading the current measurement](reading.md) restarts with each run, except its days, which the device clears only when it loses power.
+- A device that loses power comes back stopped, with no start of run, a logging duration of 1 day, a record interval of 10 minutes and no records.
 
 ## Edge cases
 

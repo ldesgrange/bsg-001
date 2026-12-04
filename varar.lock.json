@@ -480,7 +480,7 @@
       ]
     },
     "specs/run.md": {
-      "sourceHash": "fnv1a:783cd645",
+      "sourceHash": "fnv1a:6d0b7a87",
       "examples": [
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" is stopped. It is \"2026-01-02 03:04:05\" in UTC. Here is the terminal session:",
@@ -512,51 +512,51 @@
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" is measuring. Here is the terminal session:",
-          "line": 125
+          "line": 126
         },
         {
           "name": "Nothing but queries is written to the device",
-          "line": 133
+          "line": 134
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" is stopped. Here is the terminal session:",
-          "line": 135
+          "line": 136
         },
         {
           "name": "Nothing but queries is written to the device",
-          "line": 143
+          "line": 144
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
-          "line": 153
+          "line": 154
         },
         {
           "name": "Here is the terminal session:",
-          "line": 159
+          "line": 160
         },
         {
           "name": "The device is told to stop with a logging duration of 40 days",
-          "line": 167
+          "line": 168
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" is stopped. Here is the terminal session:",
-          "line": 176
+          "line": 177
         },
         {
           "name": "Nothing is written to the device",
-          "line": 184
+          "line": 185
         },
         {
           "name": "For each number of days, a run records at the record interval shown",
-          "line": 186
+          "line": 187
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" is stopped. The device does not start or stop when told to. Here is the terminal session:",
-          "line": 204
+          "line": 205
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" is measuring. The device does not start or stop when told to. Here is the terminal session:",
-          "line": 213
+          "line": 214
         }
       ]
     },
