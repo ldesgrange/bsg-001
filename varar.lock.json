@@ -140,7 +140,7 @@
       "examples": []
     },
     "specs/logging.md": {
-      "sourceHash": "fnv1a:da4f6407",
+      "sourceHash": "fnv1a:c72c498b",
       "examples": [
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
@@ -152,36 +152,44 @@
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
-          "line": 51
+          "line": 52
         },
         {
           "name": "Here is the terminal session:",
-          "line": 57
+          "line": 58
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
-          "line": 72
+          "line": 73
         },
         {
           "name": "Here is the terminal session:",
-          "line": 78
+          "line": 79
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
-          "line": 93
+          "line": 94
         },
         {
           "name": "Here is the terminal session:",
-          "line": 99
+          "line": 100
+        },
+        {
+          "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
+          "line": 118
+        },
+        {
+          "name": "Here is the terminal session:",
+          "line": 124
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" answers the logging state query with a reply that is too short. Here is the terminal session:",
-          "line": 116
+          "line": 144
         }
       ]
     },
     "specs/protocol.md": {
-      "sourceHash": "fnv1a:c967d76c",
+      "sourceHash": "fnv1a:91a0ca4e",
       "examples": [
         {
           "name": "The tool builds the frame for an opcode and a payload as shown",
@@ -213,19 +221,19 @@
         },
         {
           "name": "From each reply to the reading query, the tool reads the status, measuring time, average dose rate, last-minute dose rate¹ and battery sensor value shown",
-          "line": 166
+          "line": 168
         },
         {
           "name": "From each reply to the logging state query, the tool reads the logging duration, run started, record interval, records and checksum shown",
-          "line": 203
+          "line": 205
         },
         {
           "name": "Given the number of records, the tool reads from the packets the records shown",
-          "line": 224
+          "line": 228
         },
         {
           "name": "The tool works out the checksum of the records shown",
-          "line": 238
+          "line": 242
         }
       ]
     },
@@ -259,7 +267,7 @@
       ]
     },
     "specs/records.md": {
-      "sourceHash": "fnv1a:a291e4ae",
+      "sourceHash": "fnv1a:63d535f2",
       "examples": [
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
@@ -383,76 +391,88 @@
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
-          "line": 312
+          "line": 313
         },
         {
           "name": "The device holds these records:",
-          "line": 318
+          "line": 319
         },
         {
           "name": "Here is the terminal session:",
           "line": 327
         },
         {
-          "name": "Given when the run started and its record interval, each record was recorded at the time shown. Record 1 is the first record, the one the tool leaves out",
-          "line": 336
+          "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
+          "line": 343
         },
         {
-          "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
+          "name": "The device holds these records:",
+          "line": 349
+        },
+        {
+          "name": "Here is the terminal session:",
           "line": 358
         },
         {
-          "name": "The device holds these records:",
-          "line": 364
-        },
-        {
-          "name": "While the tool downloads the records for the first time, the device writes a record of \"0.20\". Here is the terminal session:",
-          "line": 372
+          "name": "Given when the run started and its record interval, each record was recorded at the time shown. Record 1 is the first record, the one the tool leaves out",
+          "line": 367
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
-          "line": 390
+          "line": 389
         },
         {
           "name": "The device holds these records:",
-          "line": 396
+          "line": 395
         },
         {
-          "name": "The device sends records that never match its checksum. Here is the terminal session:",
+          "name": "While the tool downloads the records for the first time, the device writes a record of \"0.20\". Here is the terminal session:",
           "line": 403
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
-          "line": 419
+          "line": 421
         },
         {
           "name": "The device holds these records:",
-          "line": 425
+          "line": 427
         },
         {
-          "name": "While the tool downloads the records for the first time, the last packet is lost. Here is the terminal session:",
-          "line": 433
+          "name": "The device sends records that never match its checksum. Here is the terminal session:",
+          "line": 434
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
-          "line": 444
-        },
-        {
-          "name": "The device holds these records:",
           "line": 450
         },
         {
+          "name": "The device holds these records:",
+          "line": 456
+        },
+        {
+          "name": "While the tool downloads the records for the first time, the last packet is lost. Here is the terminal session:",
+          "line": 464
+        },
+        {
+          "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
+          "line": 475
+        },
+        {
+          "name": "The device holds these records:",
+          "line": 481
+        },
+        {
           "name": "The last packet of every download is lost. Here is the terminal session:",
-          "line": 457
+          "line": 488
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" answers the logging state query with a reply that is too short. Here is the terminal session:",
-          "line": 470
+          "line": 501
         }
       ]
     },
     "specs/run.md": {
-      "sourceHash": "fnv1a:7cb529b6",
+      "sourceHash": "fnv1a:783cd645",
       "examples": [
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" is stopped. It is \"2026-01-02 03:04:05\" in UTC. Here is the terminal session:",
@@ -499,24 +519,36 @@
           "line": 143
         },
         {
+          "name": "A device at address \"AA:BB:CC:DD:EE:FF\" reports this logging state:",
+          "line": 153
+        },
+        {
+          "name": "Here is the terminal session:",
+          "line": 159
+        },
+        {
+          "name": "The device is told to stop with a logging duration of 40 days",
+          "line": 167
+        },
+        {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" is stopped. Here is the terminal session:",
-          "line": 152
+          "line": 176
         },
         {
           "name": "Nothing is written to the device",
-          "line": 160
+          "line": 184
         },
         {
           "name": "For each number of days, a run records at the record interval shown",
-          "line": 162
+          "line": 186
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" is stopped. The device does not start or stop when told to. Here is the terminal session:",
-          "line": 180
+          "line": 204
         },
         {
           "name": "A device at address \"AA:BB:CC:DD:EE:FF\" is measuring. The device does not start or stop when told to. Here is the terminal session:",
-          "line": 189
+          "line": 213
         }
       ]
     },

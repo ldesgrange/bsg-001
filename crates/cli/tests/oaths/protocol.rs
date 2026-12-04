@@ -143,7 +143,7 @@ fn operation_steps(steps: &mut Steps<World>) {
             let number: usize = row["records"].parse().map_err(|_| HandlerError::new("A number of records is a number."))?;
             let mut device = FakeDevice::storing(ADDRESS).holding_records(&vec!["0.05".to_owned(); number]);
             let mut steps = Vec::new();
-            block_on(records(&mut device, &mut |done, total| steps.push(format!("{done} of {total}")))).map_err(failed)?;
+            block_on(records(&mut device, &mut |done, total| steps.push(format!("{done} of {total}")), &mut |_| {})).map_err(failed)?;
             Ok(row_with("progress", if steps.is_empty() { "none".to_owned() } else { steps.join(", ") }))
         },
     );
@@ -190,8 +190,8 @@ fn operation_steps(steps: &mut Steps<World>) {
                     .map(drop)
                     .map_err(failed)?;
             }
-            ["stop"] => block_on(stop(&mut device)).map_err(failed)?,
-            ["records"] => block_on(records(&mut device, &mut |_, _| {})).map(drop).map_err(failed)?,
+            ["stop"] => block_on(stop(&mut device, &mut |_| {})).map_err(failed)?,
+            ["records"] => block_on(records(&mut device, &mut |_, _| {}, &mut |_| {})).map(drop).map_err(failed)?,
             _ => return Err(HandlerError::new(format!("No binding for the operation {}.", row["operation"]))),
         }
         Ok(row_with("frames", frames(&device)))

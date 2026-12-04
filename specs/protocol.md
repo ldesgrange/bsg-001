@@ -147,6 +147,8 @@ The tool asks for the reading and the logging state first, to know what the devi
 The vendor application sends the same frame to start and to stop, changing only the first payload byte, so a stop carries a logging duration too.
 The device keeps the logging duration it is sent even when it is told to stop: a stop carrying `00` leaves it with logging off.
 When stopping, the tool therefore sends the logging duration the device already has, so that stopping changes nothing else.
+The device accepts every logging duration from `00` to `ff` when a run starts, as a tool written while researching the device showed (observed).
+Whether it records correctly for more than 31 days, or misbehaves once its memory for records runs out, is unknown, so the tool starts runs of 1 to 31 days only.
 
 ## The reading reply
 
@@ -208,6 +210,8 @@ From each reply to the logging state query, the tool reads the logging duration,
 | 21 0b 0b 1a 0c 1f 17 3b 3b 3c 08 01 ff | 11 days | 2026-12-31 23:59:59 | 60 minutes | 264 | ff |
 | 21 00 01 00 00 00 00 00 00 00 00 00 00 | 1 day | unknown | 10 minutes | 0 | 00 |
 | 21 0b 00 1a 01 02 03 04 05 0a 00 00 00 07 01 | off | 2026-01-02 03:04:05 | 10 minutes | 0 | 00 |
+| 21 0b 28 1a 01 02 03 04 05 3c 90 00 73 | 40 days | 2026-01-02 03:04:05 | 60 minutes | 144 | 73 |
+| 21 0b ff 1a 01 02 03 04 05 3c 00 00 00 | 255 days | 2026-01-02 03:04:05 | 60 minutes | 0 | 00 |
 
 A reply whose content is shorter than eleven bytes is refused as invalid.
 

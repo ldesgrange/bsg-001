@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use clap::{Args, Parser, Subcommand};
 
-use bsg_001_application::logging::logging_state;
+use bsg_001_application::logging::checked_logging_state;
 use bsg_001_application::read::read;
 use bsg_001_application::records::records;
 use bsg_001_application::run::{start, stop};
@@ -311,7 +311,7 @@ async fn execute(
             }
         }
         Command::Logging { device } => {
-            let state = on_device(connector, &given(device)?, async |device| logging_state(device).await).await?;
+            let state = on_device(connector, &given(device)?, async |device| checked_logging_state(device, warn).await).await?;
             Printed::Result(format_logging_state(&state))
         }
         Command::Read { device } => {
@@ -322,7 +322,7 @@ async fn execute(
             let address = given(device)?;
             let format = RecordsFormat::chosen(format.as_deref())?;
             let run = on_device(connector, &address, async |device| {
-                let result = records(device, &mut |done, total| progress.show(done, total)).await;
+                let result = records(device, &mut |done, total| progress.show(done, total), warn).await;
                 progress.clear();
                 result
             })
@@ -343,7 +343,7 @@ async fn execute(
             Printed::Result(format_started(&state))
         }
         Command::Stop { device } => {
-            on_device(connector, &given(device)?, async |device| stop(device).await).await?;
+            on_device(connector, &given(device)?, async |device| stop(device, warn).await).await?;
             Printed::Result("Stopped measuring.".to_owned())
         }
     })

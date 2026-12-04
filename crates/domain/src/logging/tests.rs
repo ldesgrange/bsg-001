@@ -50,9 +50,20 @@ fn a_run_records_for_1_to_31_days() {
 }
 
 #[test]
-fn rejects_a_logging_duration_no_run_has() {
-    assert_eq!(LoggingState::decode(&[32, 24, 1, 1, 0, 0, 0, 10, 3, 0, 0]), Err(ProtocolError::UnknownLoggingDuration));
+fn reads_any_logging_duration_the_device_holds() {
     assert_eq!(LoggingState::decode(&[0, 24, 1, 1, 0, 0, 0, 10, 3, 0, 0]).unwrap().duration, LoggingDuration::OFF);
+    assert_eq!(LoggingState::decode(&[32, 24, 1, 1, 0, 0, 0, 60, 3, 0, 0]).unwrap().duration.days(), 32);
+    assert_eq!(LoggingState::decode(&[255, 24, 1, 1, 0, 0, 0, 60, 3, 0, 0]).unwrap().duration.days(), 255);
+}
+
+#[test]
+fn a_duration_over_31_days_is_beyond_the_runs_known_to_work() {
+    assert!(!LoggingDuration::OFF.is_beyond_known_runs());
+    assert!(!LoggingDuration::LONGEST_KNOWN_RUN.is_beyond_known_runs());
+    assert_eq!(LoggingDuration::LONGEST_KNOWN_RUN.days(), 31);
+    let decoded = |days| LoggingState::decode(&[days, 24, 1, 1, 0, 0, 0, 60, 3, 0, 0]).unwrap().duration;
+    assert!(!decoded(31).is_beyond_known_runs());
+    assert!(decoded(32).is_beyond_known_runs());
 }
 
 #[test]
