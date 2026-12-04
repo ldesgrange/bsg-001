@@ -305,6 +305,37 @@ $ bsg-001 records --address AA:BB:CC:DD:EE:FF
 </details>
 
 <details>
+<summary>A run longer than 31 days</summary>
+
+Another tool can start a run longer than the 31 days the tool allows, as explained in [checking the logging state](logging.md).
+The tool downloads its records all the same, with a warning.
+
+A device at address "AA:BB:CC:DD:EE:FF" reports this logging state:
+
+| logging duration | run started | record interval | records |
+| --- | --- | --- | --- |
+| 40 days | 2026-01-02 03:04:05 | 60 minutes | 3 |
+
+The device holds these records:
+
+| dose rate |
+| --- |
+| 0.95 |
+| 0.03 |
+| 0.07 |
+
+Here is the terminal session:
+
+```console
+$ bsg-001 records --address AA:BB:CC:DD:EE:FF
+Warning: the device holds a logging duration of 40 days, beyond the 31 days a run is known to support, which may be an invalid configuration.
+2026-01-02 05:04:05 UTC	0.03 µSv/h
+2026-01-02 06:04:05 UTC	0.07 µSv/h
+```
+
+</details>
+
+<details>
 <summary>Hourly records, and runs that cross midnight or the end of a month</summary>
 
 A run longer than ten days records every sixty minutes.

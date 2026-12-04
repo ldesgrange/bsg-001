@@ -145,6 +145,30 @@ Nothing but queries is written to the device.
 </details>
 
 <details>
+<summary>A run longer than 31 days</summary>
+
+Another tool can start a run longer than the 31 days the tool allows, as explained in [checking the logging state](logging.md).
+The tool stops it all the same, with a warning, and sends back the logging duration the device holds.
+
+A device at address "AA:BB:CC:DD:EE:FF" reports this logging state:
+
+| logging duration | run started | record interval | records |
+| --- | --- | --- | --- |
+| 40 days | 2026-01-02 03:04:05 | 60 minutes | 144 |
+
+Here is the terminal session:
+
+```console
+$ bsg-001 stop --address AA:BB:CC:DD:EE:FF
+Warning: the device holds a logging duration of 40 days, beyond the 31 days a run is known to support, which may be an invalid configuration.
+Stopped measuring.
+```
+
+The device is told to stop with a logging duration of 40 days.
+
+</details>
+
+<details>
 <summary>Durations a run can have</summary>
 
 A duration outside 1 to 31 days is refused before anything is sent to the device.

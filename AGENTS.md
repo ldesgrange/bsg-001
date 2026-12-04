@@ -52,6 +52,10 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
 ## Supply chain
 
 - Do not override the three-day release cooldown of mise or Cargo, or install/update dependencies published within the previous three days unless the user explicitly authorizes it.
+  The cooldown guards against a release pushed from a hijacked maintainer account, not against keeping a known bad version.
+  When a locked version is vulnerable or yanked and every fixed version is still within the cooldown, update that one dependency anyway, as a temporary exception.
+  Read the release notes and the source diff first, since a rushed fix is also what an attacker would publish, and say in the commit why the exception was needed.
+  Override the cooldown for that single command only, such as `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE="0 days" cargo update -p <crate> --precise <version>`, never in a configuration file.
 - Keep `mise.lock` and `Cargo.lock` committed and current when their respective tools or dependencies change.
   If adding a third-party pre-commit plugin, pin it to an immutable revision.
 - Pin every GitHub Action in `.github/workflows/` to a commit, with its release as a comment, and apply the same three-day cooldown to new releases.
