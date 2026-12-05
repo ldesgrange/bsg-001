@@ -8,6 +8,8 @@ This page records what was tested against Gladys 5.3.6 and Mosquitto 2; [publish
 The bridge describes the device with each reading, before its values, with one retained discovery message per value, on `homeassistant/sensor/bsg001_<address>/<value>/config`.
 `<address>` is the device's address in lower case without its colons, such as `aabbccddeeff`.
 Every message names the same device, with `bsg001_<address>` as its identifier, so Gladys groups the values under one device.
+The device is named `BSG-001` followed by the name it holds, such as `BSG-001 NAME`, or by the last two bytes of its address, such as `BSG-001 EE:FF`, when it holds no valid name.
+The identifier does not depend on the name, so a renamed device is never taken for a new one.
 
 | value | state topic | discovery |
 | --- | --- | --- |

@@ -122,6 +122,24 @@ fn first_published(world: &mut World, from: Duration, value: &str) -> Result<i64
     ))
 }
 
+/// The name the device is given in Gladys, from when the bridge first published it: a row of its time and the name, and another each time it changes.
+fn names_in_gladys(world: &mut World) -> Result<Vec<Vec<String>>, HandlerError> {
+    let mut rows: Vec<Vec<String>> = Vec::new();
+    for message in world.publisher().published() {
+        if !message.topic.to_string().starts_with("homeassistant/") || message.payload.is_empty() {
+            continue;
+        }
+        let discovery: serde_json::Value = serde_json::from_str(&message.payload).map_err(|error| HandlerError::new(error.to_string()))?;
+        let name = discovery["device"]["name"]
+            .as_str()
+            .ok_or_else(|| HandlerError::new("a discovery message names the device"))?;
+        if rows.last().is_none_or(|row| row[1] != name) {
+            rows.push(vec![minutes_and_seconds(message.elapsed), name.to_owned()]);
+        }
+    }
+    Ok(rows)
+}
+
 /// When `message` was published, in seconds from the start, or -1 when there is none.
 fn seconds_of(message: Option<&Published>) -> i64 {
     message.map_or(-1, |message| i64::try_from(message.elapsed.as_secs()).unwrap_or(i64::MAX))
@@ -185,6 +203,9 @@ pub(crate) fn steps(steps: &mut Steps<World>) {
         assert_eq!(first_published(&mut world, Duration::ZERO, BATTERY)?, -1, "no battery level was published");
         Ok(())
     });
+    steps.sensor("The bridge names the device in Gladys:", |mut world: World, _expected: Vec<Vec<String>>| {
+        names_in_gladys(&mut world)
+    });
     steps.sensor("The bridge connects to the device only once.", |mut world: World| {
         assert_eq!(world.connector().attempts().len(), 1, "the bridge connected once");
         Ok(())
@@ -237,6 +258,18 @@ fn device_steps(steps: &mut Steps<World>) {
         let device = world.device()?;
         device.set(false, 0, 0);
         device.count_while_stopped(number(pulses)?);
+        Ok(world)
+    });
+    steps.stimulus("It is named {string}.", |world: World, name: String| {
+        world.device()?.name(&name);
+        Ok(world)
+    });
+    steps.stimulus("It holds no valid name.", |world: World| {
+        world.device()?.name("");
+        Ok(world)
+    });
+    steps.stimulus("It is renamed {string} at {time}.", |world: World, name: String, at: i64| {
+        world.device()?.rename_at(time(at)?, &name);
         Ok(world)
     });
     steps.stimulus("It is stopped at {time}.", |world: World, at: i64| {
@@ -311,6 +344,10 @@ fn fault_steps(steps: &mut Steps<World>) {
     );
     steps.stimulus("The first {word} command it is sent gets no answer.", |world: World, name: String| {
         world.device()?.leave_unanswered_next(command(&name)?);
+        Ok(world)
+    });
+    steps.stimulus("The first query of its name gets no answer.", |world: World| {
+        world.device()?.leave_unanswered_next_name_query();
         Ok(world)
     });
     steps.stimulus("It ignores the first {word} command it is sent.", |world: World, name: String| {

@@ -15,7 +15,7 @@ use bsg_001_application::{Clock, DeviceConnector, DeviceTransport, PortError, Ti
 use bsg_001_bridge::{Log, Publisher, Retention, Topic};
 use bsg_001_domain::DeviceAddress;
 use bsg_001_domain::logging::ClockTime;
-use bsg_001_domain::protocol::Opcode;
+use bsg_001_domain::protocol::{Opcode, encode_text};
 
 /// When every example starts: 2026-01-02 03:04:05 in UTC.
 const START_UNIX_SECONDS: u64 = 1_767_323_045;
@@ -188,6 +188,12 @@ struct DeviceState {
     lost_after: Vec<(Stretch, u32)>,
     /// The commands the device carried out, in order.
     carried_out: Vec<Command>,
+    /// The name the device holds, as counted text, as it answers a query of its name.
+    name: Vec<u8>,
+    /// The names the device is given, and when, without the bridge.
+    renames: Vec<(Duration, Vec<u8>)>,
+    /// How many of the next queries of its name the device never answers.
+    unanswered_name_queries: u32,
 }
 
 impl DeviceState {
@@ -249,7 +255,7 @@ fn within(stretches: &[Stretch], now: Duration) -> bool {
 }
 
 impl FakeDevice {
-    /// A device on its cells, at 40%, that has just started measuring without recording, and holds no records.
+    /// A device named `ABCD`, on its cells, at 40%, that has just started measuring without recording, and holds no records.
     pub fn at(address: &str, clock: &FakeClock) -> Self {
         let device = Self {
             address: DeviceAddress::new(address).expect("a valid device address"),
@@ -259,7 +265,21 @@ impl FakeDevice {
         };
         device.set(true, 0, 0);
         device.read_battery_sensor(198);
+        device.name("ABCD");
         device
+    }
+
+    /// Hold `name`, which may not be a valid name.
+    pub fn name(&self, name: &str) {
+        self.state.borrow_mut().name = encode_text(name).expect("a name made of ASCII characters");
+    }
+
+    pub fn rename_at(&self, at: Duration, name: &str) {
+        self.state.borrow_mut().renames.push((at, encode_text(name).expect("a name made of ASCII characters")));
+    }
+
+    pub fn leave_unanswered_next_name_query(&self) {
+        self.state.borrow_mut().unanswered_name_queries += 1;
     }
 
     pub fn address(&self) -> &DeviceAddress {
@@ -393,6 +413,10 @@ impl FakeDevice {
                     Event::Stop => state.measuring = false,
                 }
             }
+            let renamed: Vec<_> = state.renames.extract_if(.., |(at, _)| *at <= now).collect();
+            if let Some((_, name)) = renamed.into_iter().last() {
+                state.name = name;
+            }
             let lost_after = state.lost_after.iter().find(|(stretch, _)| within(&[*stretch], now)).map(|(_, answers)| *answers);
             if within(&state.out_of_reach, now) || lost_after.is_some_and(|answers| self.answers.get() >= answers) {
                 return Err("The connection to the device was lost.".into());
@@ -450,6 +474,10 @@ impl DeviceTransport for FakeDevice {
 
     async fn receive(&mut self, query: Opcode) -> Result<Vec<u8>, PortError> {
         self.catch_up().await?;
+        if query == Opcode::QueryName && self.state.borrow().unanswered_name_queries > 0 {
+            self.state.borrow_mut().unanswered_name_queries -= 1;
+            std::future::pending::<()>().await;
+        }
         self.answers.set(self.answers.get() + 1);
         let now = self.clock.elapsed();
         let state = self.state.borrow();
@@ -458,6 +486,7 @@ impl DeviceTransport for FakeDevice {
             Opcode::QueryReading if state.stale_reads.contains(&now) => state.reading(self.seconds() - 60),
             Opcode::QueryReading => state.reading(self.seconds()),
             Opcode::QueryLoggingState => vec![state.days, 0, 0, 0, 0, 0, 0, 10, low, high, 0],
+            Opcode::QueryName => state.name.clone(),
             _ => return Err(format!("The fake device does not answer {query:?}.").into()),
         };
         // A reply as the device sends it: the opcode, its usual length byte, the content, and padding.

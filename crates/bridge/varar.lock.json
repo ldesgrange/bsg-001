@@ -2,7 +2,7 @@
   "version": 2,
   "oaths": {
     "specs/gladys.md": {
-      "sourceHash": "fnv1a:4f89e467",
+      "sourceHash": "fnv1a:549fd540",
       "examples": []
     },
     "specs/index.md": {
@@ -10,43 +10,63 @@
       "examples": []
     },
     "specs/publishing.md": {
-      "sourceHash": "fnv1a:8306864d",
+      "sourceHash": "fnv1a:7e576229",
       "examples": [
         {
           "name": "[A device on its cells, measuring for half an hour](#a-device-on-its-cells-measuring-for-half-an-hour)",
-          "line": 31
+          "line": 32
         },
         {
           "name": "The bridge runs for 12 minutes. At 11:03, the bridge publishes:",
-          "line": 33
+          "line": 34
         },
         {
           "name": "[A device on its cells, measuring for half an hour](#a-device-on-its-cells-measuring-for-half-an-hour)",
-          "line": 47
+          "line": 48
         },
         {
           "name": "The bridge runs for 12 minutes. The bridge publishes its first battery level at 0:00. The bridge publishes its first one-minute rate at 2:03",
-          "line": 49
+          "line": 50
         },
         {
-          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It has measured without recording for 30 minutes. It counts 1 pulse a minute. Its battery sensor reads 99. The bridge runs for 12 minutes. At 11:03, the bridge publishes:",
-          "line": 57
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is named \"NAME\". It has measured without recording for 30 minutes. It counts 1 pulse a minute. Its battery sensor reads 99. The bridge runs for 12 minutes. At 11:03, the bridge publishes:",
+          "line": 58
         },
         {
           "name": "The bridge publishes no battery level",
-          "line": 72
+          "line": 74
+        },
+        {
+          "name": "A BSG-001 at address \"aa:bb:cc:dd:ee:ff\" is nearby. It holds no valid name. The bridge runs for 2 minutes. The bridge names the device in Gladys:",
+          "line": 86
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is named \"NAME\". It is out of reach from 3:00 to 6:00. It is renamed \"HOME\" at 4:00. The bridge runs for 10 minutes. The bridge names the device in Gladys:",
+          "line": 97
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is named \"NAME\". It measures without recording. The first query of its name gets no answer. The bridge runs for 2 minutes. The bridge tries to reach the device at these times after it starts:",
+          "line": 113
+        },
+        {
+          "name": "The bridge logs:",
+          "line": 125
+        },
+        {
+          "name": "The bridge names the device in Gladys:",
+          "line": 132
         },
         {
           "name": "[A device on its cells, measuring for half an hour](#a-device-on-its-cells-measuring-for-half-an-hour)",
-          "line": 80
+          "line": 144
         },
         {
           "name": "The broker is out of reach from 11:30 to 13:30. The bridge runs for 15 minutes. From 11:00, the bridge publishes:",
-          "line": 82
+          "line": 146
         },
         {
           "name": "The bridge connects to the device only once. The bridge logs:",
-          "line": 91
+          "line": 155
         }
       ]
     },

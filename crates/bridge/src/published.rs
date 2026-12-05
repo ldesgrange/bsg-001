@@ -4,8 +4,8 @@
 
 use std::cell::Cell;
 
-use bsg_001_domain::DeviceAddress;
 use bsg_001_domain::reading::{BatteryLevel, DoseRate};
+use bsg_001_domain::{DeviceAddress, DeviceLabel};
 
 use crate::{Log, Publisher, Retention, Topic};
 
@@ -59,11 +59,16 @@ struct Message {
 struct Messages {
     /// The device's address in lower case without its separators, such as `aabbccddeeff`.
     address: String,
+    /// The name Gladys shows for the device, such as `BSG-001 NAME`.
+    name: String,
 }
 
 impl Messages {
-    fn of(address: &DeviceAddress) -> Self {
-        Self { address: compact(address) }
+    /// The messages of the device at `address`, named after `label`, or after the end of its address when it holds no valid name.
+    fn of(address: &DeviceAddress, label: Option<&DeviceLabel>) -> Self {
+        let address = compact(address);
+        let name = label.map_or_else(|| format!("BSG-001 {}", last_two_bytes(&address)), |label| format!("BSG-001 {label}"));
+        Self { address, name }
     }
 
     /// The messages of a minute: the discovery of each value, then the values that can be trusted.
@@ -104,8 +109,9 @@ impl Messages {
     fn discovery(&self, value: Value) -> Message {
         let (identifier, key) = (self.identifier(), value.key());
         let payload = format!(
-            r#"{{"name":"{name}","unique_id":"{identifier}_{key}","state_topic":"{state_topic}",{kind},"device":{{"identifiers":["{identifier}"],"name":"BSG-001","model":"BSG-001"}}}}"#,
+            r#"{{"name":"{name}","unique_id":"{identifier}_{key}","state_topic":"{state_topic}",{kind},"device":{{"identifiers":["{identifier}"],"name":"{device}","model":"BSG-001"}}}}"#,
             name = value.name(),
+            device = self.name,
             state_topic = self.state_topic(value),
             kind = value.kind(),
         );
@@ -127,12 +133,20 @@ pub(crate) fn compact(address: &DeviceAddress) -> String {
     address.to_string().chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_lowercase()
 }
 
+/// The last two bytes of a compact address in upper case, with a colon between them, such as `EE:FF` for `aabbccddeeff`.
+fn last_two_bytes(address: &str) -> String {
+    let end = address[address.len().saturating_sub(4)..].to_uppercase();
+    let (first, last) = end.split_at(end.len().saturating_sub(2));
+    format!("{first}:{last}")
+}
+
 fn topic(name: String) -> Topic {
     Topic::new(name).expect("a topic name made of an address and fixed levels")
 }
 
 /// Publishes the minutes of one device through the broker, and drops what the broker does not take.
 pub(crate) struct Publication<'a, P, L> {
+    address: &'a DeviceAddress,
     messages: Messages,
     publisher: &'a P,
     log: &'a L,
@@ -141,13 +155,19 @@ pub(crate) struct Publication<'a, P, L> {
 }
 
 impl<'a, P: Publisher, L: Log> Publication<'a, P, L> {
-    pub(crate) fn new(address: &DeviceAddress, publisher: &'a P, log: &'a L) -> Self {
+    pub(crate) fn new(address: &'a DeviceAddress, publisher: &'a P, log: &'a L) -> Self {
         Self {
-            messages: Messages::of(address),
+            address,
+            messages: Messages::of(address, None),
             publisher,
             log,
             failing: Cell::new(false),
         }
+    }
+
+    /// Name the device after `label` from now on, or after the end of its address when it holds no valid name.
+    pub(crate) fn name_after(&mut self, label: Option<&DeviceLabel>) {
+        self.messages = Messages::of(self.address, label);
     }
 
     /// Describe the device again, then publish the values of one minute that can be trusted, and the battery level.
@@ -171,7 +191,7 @@ mod tests {
     use super::*;
 
     fn messages() -> Messages {
-        Messages::of(&DeviceAddress::new("AA:BB:CC:DD:EE:FF").unwrap())
+        Messages::of(&DeviceAddress::new("AA:BB:CC:DD:EE:FF").unwrap(), Some(&DeviceLabel::new("NAME").unwrap()))
     }
 
     fn shown(messages: &[Message]) -> Vec<(String, &str, Retention)> {
@@ -195,9 +215,17 @@ mod tests {
                 "state_topic": "bsg-001/aabbccddeeff/one-minute-rate",
                 "unit_of_measurement": "µSv/h",
                 "state_class": "measurement",
-                "device": {"identifiers": ["bsg001_aabbccddeeff"], "name": "BSG-001", "model": "BSG-001"},
+                "device": {"identifiers": ["bsg001_aabbccddeeff"], "name": "BSG-001 NAME", "model": "BSG-001"},
             })
         );
+    }
+
+    #[test]
+    fn names_a_device_without_a_valid_name_after_the_end_of_its_address() {
+        let messages = Messages::of(&DeviceAddress::new("aa:bb:cc:dd:ee:ff").unwrap(), None);
+        let payload: serde_json::Value = serde_json::from_str(&messages.discovery(Value::Battery).payload).expect("valid JSON");
+        assert_eq!(payload["device"]["name"], "BSG-001 EE:FF");
+        assert_eq!(payload["device"]["identifiers"], serde_json::json!(["bsg001_aabbccddeeff"]));
     }
 
     #[test]

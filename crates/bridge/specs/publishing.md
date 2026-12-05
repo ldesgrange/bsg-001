@@ -22,6 +22,7 @@ Times are minutes and seconds after the bridge starts.
 A battery sensor of 198 is a charge of 40%, as [reading the device](../../../specs/reading.md) explains.
 
 A BSG-001 at address "AA:BB:CC:DD:EE:FF" is nearby.
+It is named "NAME".
 It has measured without recording for 30 minutes.
 It counts 1 pulse a minute.
 Its battery sensor reads 198.
@@ -35,9 +36,9 @@ At 11:03, the bridge publishes:
 
 | topic | retained | payload |
 | --- | --- | --- |
-| `homeassistant/sensor/bsg001_aabbccddeeff/ten-minute-average/config` | yes | `{"name":"Ten-minute average dose rate","unique_id":"bsg001_aabbccddeeff_ten-minute-average","state_topic":"bsg-001/aabbccddeeff/ten-minute-average","unit_of_measurement":"µSv/h","state_class":"measurement","device":{"identifiers":["bsg001_aabbccddeeff"],"name":"BSG-001","model":"BSG-001"}}` |
-| `homeassistant/sensor/bsg001_aabbccddeeff/one-minute-rate/config` | yes | `{"name":"One-minute dose rate","unique_id":"bsg001_aabbccddeeff_one-minute-rate","state_topic":"bsg-001/aabbccddeeff/one-minute-rate","unit_of_measurement":"µSv/h","state_class":"measurement","device":{"identifiers":["bsg001_aabbccddeeff"],"name":"BSG-001","model":"BSG-001"}}` |
-| `homeassistant/sensor/bsg001_aabbccddeeff/battery/config` | yes | `{"name":"Battery","unique_id":"bsg001_aabbccddeeff_battery","state_topic":"bsg-001/aabbccddeeff/battery","device_class":"battery","unit_of_measurement":"%","device":{"identifiers":["bsg001_aabbccddeeff"],"name":"BSG-001","model":"BSG-001"}}` |
+| `homeassistant/sensor/bsg001_aabbccddeeff/ten-minute-average/config` | yes | `{"name":"Ten-minute average dose rate","unique_id":"bsg001_aabbccddeeff_ten-minute-average","state_topic":"bsg-001/aabbccddeeff/ten-minute-average","unit_of_measurement":"µSv/h","state_class":"measurement","device":{"identifiers":["bsg001_aabbccddeeff"],"name":"BSG-001 NAME","model":"BSG-001"}}` |
+| `homeassistant/sensor/bsg001_aabbccddeeff/one-minute-rate/config` | yes | `{"name":"One-minute dose rate","unique_id":"bsg001_aabbccddeeff_one-minute-rate","state_topic":"bsg-001/aabbccddeeff/one-minute-rate","unit_of_measurement":"µSv/h","state_class":"measurement","device":{"identifiers":["bsg001_aabbccddeeff"],"name":"BSG-001 NAME","model":"BSG-001"}}` |
+| `homeassistant/sensor/bsg001_aabbccddeeff/battery/config` | yes | `{"name":"Battery","unique_id":"bsg001_aabbccddeeff_battery","state_topic":"bsg-001/aabbccddeeff/battery","device_class":"battery","unit_of_measurement":"%","device":{"identifiers":["bsg001_aabbccddeeff"],"name":"BSG-001 NAME","model":"BSG-001"}}` |
 | `bsg-001/aabbccddeeff/ten-minute-average` | no | `0.50` |
 | `bsg-001/aabbccddeeff/one-minute-rate` | no | `0.50` |
 | `bsg-001/aabbccddeeff/battery` | no | `40` |
@@ -55,6 +56,7 @@ The bridge publishes its first one-minute rate at 2:03.
 A battery sensor below 150 means the device has no cells and runs on USB power.
 
 A BSG-001 at address "AA:BB:CC:DD:EE:FF" is nearby.
+It is named "NAME".
 It has measured without recording for 30 minutes.
 It counts 1 pulse a minute.
 Its battery sensor reads 99.
@@ -63,13 +65,75 @@ At 11:03, the bridge publishes:
 
 | topic | retained | payload |
 | --- | --- | --- |
-| `homeassistant/sensor/bsg001_aabbccddeeff/ten-minute-average/config` | yes | `{"name":"Ten-minute average dose rate","unique_id":"bsg001_aabbccddeeff_ten-minute-average","state_topic":"bsg-001/aabbccddeeff/ten-minute-average","unit_of_measurement":"µSv/h","state_class":"measurement","device":{"identifiers":["bsg001_aabbccddeeff"],"name":"BSG-001","model":"BSG-001"}}` |
-| `homeassistant/sensor/bsg001_aabbccddeeff/one-minute-rate/config` | yes | `{"name":"One-minute dose rate","unique_id":"bsg001_aabbccddeeff_one-minute-rate","state_topic":"bsg-001/aabbccddeeff/one-minute-rate","unit_of_measurement":"µSv/h","state_class":"measurement","device":{"identifiers":["bsg001_aabbccddeeff"],"name":"BSG-001","model":"BSG-001"}}` |
+| `homeassistant/sensor/bsg001_aabbccddeeff/ten-minute-average/config` | yes | `{"name":"Ten-minute average dose rate","unique_id":"bsg001_aabbccddeeff_ten-minute-average","state_topic":"bsg-001/aabbccddeeff/ten-minute-average","unit_of_measurement":"µSv/h","state_class":"measurement","device":{"identifiers":["bsg001_aabbccddeeff"],"name":"BSG-001 NAME","model":"BSG-001"}}` |
+| `homeassistant/sensor/bsg001_aabbccddeeff/one-minute-rate/config` | yes | `{"name":"One-minute dose rate","unique_id":"bsg001_aabbccddeeff_one-minute-rate","state_topic":"bsg-001/aabbccddeeff/one-minute-rate","unit_of_measurement":"µSv/h","state_class":"measurement","device":{"identifiers":["bsg001_aabbccddeeff"],"name":"BSG-001 NAME","model":"BSG-001"}}` |
 | `homeassistant/sensor/bsg001_aabbccddeeff/battery/config` | yes |  |
 | `bsg-001/aabbccddeeff/ten-minute-average` | no | `0.50` |
 | `bsg-001/aabbccddeeff/one-minute-rate` | no | `0.50` |
 
 The bridge publishes no battery level.
+
+## The device's name
+
+Gladys shows the device as `BSG-001` followed by the name the device holds, the label that follows `BLE_Gamma:` in the name it advertises, as [setting the device name](../../../specs/set-name.md) explains.
+The bridge reads that name each time it connects to the device, so a device renamed while the bridge is stopped or the device is out of reach shows its new name once the bridge connects again.
+The identifiers of the device and of its values stay those of its address, so a renamed device keeps its sensors in Gladys.
+
+### A device without a valid name
+
+A device that holds no valid name is named after the last two bytes of its address, in upper case.
+
+A BSG-001 at address "aa:bb:cc:dd:ee:ff" is nearby.
+It holds no valid name.
+The bridge runs for 2 minutes.
+The bridge names the device in Gladys:
+
+| from | name |
+| --- | --- |
+| 0:00 | BSG-001 EE:FF |
+
+### A device renamed while out of reach
+
+A BSG-001 at address "AA:BB:CC:DD:EE:FF" is nearby.
+It is named "NAME".
+It is out of reach from 3:00 to 6:00.
+It is renamed "HOME" at 4:00.
+The bridge runs for 10 minutes.
+The bridge names the device in Gladys:
+
+| from | name |
+| --- | --- |
+| 0:00 | BSG-001 NAME |
+| 8:18 | BSG-001 HOME |
+
+### A name query that gets no answer
+
+Asking the device its name can fail like any other command: the bridge disconnects, waits and starts over.
+
+A BSG-001 at address "AA:BB:CC:DD:EE:FF" is nearby.
+It is named "NAME".
+It measures without recording.
+The first query of its name gets no answer.
+The bridge runs for 2 minutes.
+The bridge tries to reach the device at these times after it starts:
+
+| elapsed seconds |
+| --- |
+| 0 |
+| 15 |
+
+The bridge logs:
+
+```text
+Error: The device did not answer in time. Retrying.
+The device already measures without recording.
+```
+
+The bridge names the device in Gladys:
+
+| from | name |
+| --- | --- |
+| 0:15 | BSG-001 NAME |
 
 ## The broker out of reach
 
