@@ -10,6 +10,10 @@ So the bridge keeps one connection to the device, reads it once in each of its m
 It works out each wait from the reading before it, as the time left until the device's next minute plus 3 seconds, so the clock of the computer and that of the device cannot drift apart.
 It publishes the values of each minute, even when they have not changed, and never publishes a minute twice, late, or out of order.
 
+Holding the connection open shows no sign of causing false pulses.
+Over 5 hours each, a real device counted 45 pulses with nothing connected and 53 with a connection held open and a read every minute.
+Chance alone often gives a difference that large at these counts, so the test rules out only an effect larger than about three quarters of the background.
+
 The topics and the format of what is published are provisional, until the bridge is fitted to Gladys, so the examples below describe what is published by its meaning.
 Times are minutes and seconds after the bridge starts.
 

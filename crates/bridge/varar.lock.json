@@ -6,135 +6,135 @@
       "examples": []
     },
     "specs/readings.md": {
-      "sourceHash": "fnv1a:0e30db45",
+      "sourceHash": "fnv1a:3ac6bd8b",
       "examples": [
         {
           "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is stopped, having counted 40 pulses since it stopped. It counts 1 pulse a minute. The bridge runs for 12 minutes. The bridge publishes:",
-          "line": 27
+          "line": 31
         },
         {
           "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It has measured without recording for 30 minutes. It counts 1 pulse a minute. The bridge runs for 12 minutes. The bridge publishes its first one-minute rate at 2:03. The bridge publishes its first ten-minute average at 11:03",
-          "line": 50
+          "line": 54
         },
         {
           "name": "[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)",
-          "line": 68
+          "line": 72
         },
         {
           "name": "It counts 5 more pulses in the minute from 13:00. The bridge runs for 4 more minutes. From 12:00, the bridge publishes:",
-          "line": 70
+          "line": 74
         },
         {
           "name": "The bridge connects to the device only once",
-          "line": 81
+          "line": 85
         },
         {
           "name": "[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)",
-          "line": 87
+          "line": 91
         },
         {
           "name": "The bridge runs for 3 more minutes. From 12:00, the bridge publishes:",
-          "line": 89
+          "line": 93
         },
         {
           "name": "[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)",
-          "line": 104
+          "line": 108
         },
         {
           "name": "It answers the read at 13:03 with the reading it gave a minute earlier. The bridge runs for 4 more minutes. From 12:00, the bridge publishes:",
-          "line": 106
+          "line": 110
         },
         {
           "name": "The bridge logs:",
-          "line": 116
+          "line": 120
         },
         {
           "name": "[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)",
-          "line": 134
+          "line": 138
         },
         {
           "name": "It is out of reach from 13:00 to 13:05. The bridge runs for 4 more minutes. From 12:00, the bridge publishes:",
-          "line": 136
+          "line": 140
         },
         {
           "name": "The bridge neither stops nor starts the device. The bridge logs:",
-          "line": 147
+          "line": 151
         },
         {
           "name": "[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)",
-          "line": 158
+          "line": 162
         },
         {
           "name": "It stops answering from 13:00 to 13:15. The bridge runs for 3 more minutes. From 12:00, the bridge publishes:",
-          "line": 160
+          "line": 164
         },
         {
           "name": "The bridge logs:",
-          "line": 170
+          "line": 174
         },
         {
           "name": "[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)",
-          "line": 180
+          "line": 184
         },
         {
           "name": "It is out of reach from 12:30 to 15:00. The bridge runs for 5 more minutes. From 12:00, the bridge publishes:",
-          "line": 182
+          "line": 186
         },
         {
           "name": "The bridge logs:",
-          "line": 192
+          "line": 196
         },
         {
           "name": "[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)",
-          "line": 204
+          "line": 208
         },
         {
           "name": "From 13:00 to 15:00, each connection to it is lost after two answers. The bridge runs for 5 more minutes. The bridge tries to reach the device at these times after it starts:",
-          "line": 206
+          "line": 210
         },
         {
           "name": "From 12:00, the bridge publishes:",
-          "line": 219
+          "line": 223
         },
         {
           "name": "The bridge logs:",
-          "line": 227
+          "line": 231
         },
         {
           "name": "[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)",
-          "line": 241
+          "line": 245
         },
         {
           "name": "It is out of reach from 13:30 to 15:00. It is stopped at 14:00. The bridge runs for 16 more minutes. The bridge starts the device. From 15:00, the bridge publishes its first one-minute rate at 17:21. From 15:00, the bridge publishes its first ten-minute average at 26:21",
-          "line": 243
+          "line": 247
         },
         {
           "name": "[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)",
-          "line": 257
+          "line": 261
         },
         {
           "name": "Its session restarts at 13:30. The bridge runs for 14 more minutes. From 14:00, the bridge publishes its first one-minute rate at 15:33. From 14:00, the bridge publishes its first ten-minute average at 24:33. The bridge logs:",
-          "line": 259
+          "line": 263
         },
         {
           "name": "[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)",
-          "line": 275
+          "line": 279
         },
         {
           "name": "It is stopped at 13:30. The bridge runs for 15 more minutes. The bridge starts the device. The bridge connects to the device only once. From 14:00, the bridge publishes its first one-minute rate at 16:06. From 14:00, the bridge publishes its first ten-minute average at 25:06. The bridge logs:",
-          "line": 277
+          "line": 281
         },
         {
           "name": "[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)",
-          "line": 295
+          "line": 299
         },
         {
           "name": "It is stopped at 13:30. The first start command it is sent gets no answer. The bridge runs for 15 more minutes. The bridge starts the device. From 14:00, the bridge publishes its first one-minute rate at 16:21. From 14:00, the bridge publishes its first ten-minute average at 25:21. The bridge logs:",
-          "line": 297
+          "line": 301
         },
         {
           "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It has measured without recording for 5 minutes. It counts 1 pulse a minute. It is out of reach from 3:30 to 20:00. Its session restarts at 3:40. The bridge runs for 36 minutes. From 24:00, the bridge publishes its first one-minute rate at 25:43. From 24:00, the bridge publishes its first ten-minute average at 34:43. The bridge logs:",
-          "line": 320
+          "line": 324
         }
       ]
     },
