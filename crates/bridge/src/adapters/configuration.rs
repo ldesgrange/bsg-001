@@ -69,7 +69,7 @@ impl Display for ConfigurationError {
             Self::MissingHost => write!(formatter, "No broker was given: set {HOST_VARIABLE} to the name or the IP address of its host."),
             Self::Host(host) => write!(
                 formatter,
-                "{HOST_VARIABLE} must be the name or the IP address of the broker's host, without spaces, not {host:?}."
+                "{HOST_VARIABLE} must be the name or the IP address of the broker's host, without spaces, and an IPv6 address in brackets, such as [::1], not {host:?}."
             ),
             Self::Port(port) => write!(formatter, "{PORT_VARIABLE} must be a port from 1 to 65535, not {port:?}."),
             Self::HalfCredentials => write!(formatter, "Set both {USERNAME_VARIABLE} and {PASSWORD_VARIABLE} to log in to the broker, or neither."),
@@ -137,6 +137,11 @@ mod tests {
         assert_eq!(
             configured(&[ADDRESS, (HOST_VARIABLE, "broker lan")]),
             Err(ConfigurationError::Host("broker lan".to_owned()))
+        );
+        let bare_ipv6 = configured(&[ADDRESS, (HOST_VARIABLE, "::1")]).unwrap_err();
+        assert_eq!(
+            bare_ipv6.to_string(),
+            "BSG_001_MQTT_HOST must be the name or the IP address of the broker's host, without spaces, and an IPv6 address in brackets, such as [::1], not \"::1\"."
         );
     }
 
