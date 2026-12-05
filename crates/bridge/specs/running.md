@@ -57,6 +57,8 @@ A broker whose certificate a private CA signed is trusted with `-v /path/to/ca.c
 Give the bridge a restart policy.
 It recovers by itself from a device or a broker out of reach, but a panic ends it with exit code 101, and only its service manager starts it again.
 `podman stop` or `docker stop` sends it SIGTERM: it logs `Stopping.`, disconnects from the broker, and ends with exit code 0.
+A configuration error ends it with exit code 1, and the restart policies above then start it again and again, logging the same error each time.
+Check the logs after the first start, with `podman logs bsg-001-bridge` or `docker logs bsg-001-bridge`.
 
 ## The host
 
