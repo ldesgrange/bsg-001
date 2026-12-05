@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a tag such as v0.1.0 publishes that version: bump `version` in Cargo.toml first, and tag the commit that bumps it.
+# Pushing a tag such as v0.1.0 publishes that version of the command line and of the bridge's image: bump `version` in Cargo.toml first, and tag the commit that bumps it.
 on:
   push:
     tags:
@@ -25,10 +25,12 @@ jobs:
       contents: write # To create the release.
       id-token: write # To sign the provenance attestation.
       attestations: write # To store it.
+      packages: write # To push the bridge's image to ghcr.io.
     env:
       # A release needs neither the coverage tool nor the tools of a developer's machine.
       MISE_DISABLE_TOOLS: pre-commit,opencode,claude-code,cargo:cargo-llvm-cov
       TAG: ${{ github.ref_name }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/bsg-001-bridge
     steps:
       # Actions are pinned to a commit, with the release it belongs to as a comment.
       - name: Check out the repository
@@ -74,6 +76,35 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: ${{ env.ARCHIVE }}
+
+      # The bridge's image is built for Linux x86_64 only, like the command line.
+      - name: Build the bridge's image
+        run: |
+          docker build --file crates/bridge/Containerfile \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --tag "$IMAGE:$VERSION" --tag "$IMAGE:latest" .
+
+      # The image is pushed before the release is published, so no release is announced without its image.
+      - name: Push the bridge's image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:latest"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$VERSION")
+          echo "IMAGE_DIGEST=${digest#*@}" >> "$GITHUB_ENV"
+
+      # Anyone can then check where the image comes from with `gh attestation verify oci://<image>:<version> --repo <owner>/<repo>`.
+      - name: Attest the provenance of the image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ env.IMAGE_DIGEST }}
+          push-to-registry: true
+          # A storage record is an organisation's feature, and would need the artifact-metadata permission too.
+          create-storage-record: false
 
       - name: Publish the release
         env:

@@ -46,7 +46,7 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
   `mise run specs-e2e` runs every oath of the command line against the fakes, and `mise run bridge-specs-e2e` every oath of the bridge; neither needs hardware, so both run in CI.
   CI runs the tasks of `mise run check` one by one, then `mise run audit` and `mise run secrets`, on every push, whatever the branch.
   `mise run coverage` reports which code the tests and the oaths run; on `main`, CI publishes the report with the manual, and no minimum is enforced.
-  Pushing a `v*` tag that matches `version` in the root `Cargo.toml` publishes a GitHub release of the Linux x86_64 binary (`.github/workflows/release.yml`); `mise run build` builds the same binary locally.
+  Pushing a `v*` tag that matches `version` in the root `Cargo.toml` publishes a GitHub release of the Linux x86_64 binary and pushes the bridge's Linux x86_64 image to `ghcr.io/ldesgrange/bsg-001-bridge`, tagged with the version and `latest` (`.github/workflows/release.yml`); `mise run build` builds the same binary locally.
   `mise run specs-e2e-real` is an explicit hardware opt-in: it runs the oaths a real BSG-001 nearby can reproduce, using the real Bluetooth adapters.
   Bindings must skip the examples a real device cannot reproduce, and an example that changes a real device must put its state back afterwards.
 - The bridge has oaths of its own, apart from the command line's, so neither suite runs the other's examples.
@@ -56,7 +56,7 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
   The harness moves the fake clock from one wait to the next instead of waiting, so an example spanning minutes runs at once.
   `mise run bridge-specs-e2e` runs them, needs no hardware, and is part of `mise run check` and CI.
   The bridge has no hardware opt-in task yet: one is added once a bridge example can run against a real device.
-  `mise run bridge-image` builds the bridge's container image from `crates/bridge/Containerfile`, whose base images are pinned by digest under the same three-day cooldown; nothing publishes the image.
+  `mise run bridge-image` builds the bridge's container image from `crates/bridge/Containerfile`, whose base images are pinned by digest under the same three-day cooldown; the release workflow builds the same image and publishes it.
 
 ## Supply chain
 
