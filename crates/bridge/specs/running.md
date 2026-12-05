@@ -38,7 +38,7 @@ podman run --detach --name bsg-001-bridge --restart on-failure \
 Without those two options, the bridge cannot talk to BlueZ: it logs that it did not receive a reply, and tries again forever.
 Rootless Podman does not start the container again after the host reboots, unless the user service `podman-restart.service` is enabled or the container runs under systemd, through Quadlet for instance.
 
-With Docker, the image's own unprivileged user is enough:
+With rootful Docker, the image's own unprivileged user should be enough, though it is untested:
 
 ```bash
 docker run --detach --name bsg-001-bridge --restart unless-stopped \
@@ -50,6 +50,8 @@ docker run --detach --name bsg-001-bridge --restart unless-stopped \
 ```
 
 `-e BSG_001_MQTT_PASSWORD` without a value passes the password from the environment of the shell, so it does not appear in the command line.
+Export it in that shell first, as any other variable given with a bare `-e NAME`: one that is not exported does not reach the bridge.
+A Docker daemon that remaps users (`userns-remap`) needs the user inside the container to map to the host user, as with rootless Podman, since D-Bus checks the user as the host sees it.
 A broker whose certificate a private CA signed is trusted with `-v /path/to/ca.crt:/ca.crt:ro -e SSL_CERT_FILE=/ca.crt`.
 
 Give the bridge a restart policy.
@@ -67,6 +69,10 @@ It recovers by itself from a device or a broker out of reach, but a panic ends i
 | the image's default user, 65532, under rootful Docker or Podman | inferred, not tested: no Docker daemon was at hand |
 | `--group-add <gid of the host's bluetooth group>` on a host whose D-Bus policy lets only that group talk to BlueZ | inferred, not tested: Debian lets any user talk to BlueZ |
 
+## Topics and discovery
+
+The topics, the discovery messages and the payloads are listed in [what the bridge publishes](gladys.md#what-the-bridge-publishes), and [publishing to Gladys](publishing.md) shows them in examples.
+
 ## Battery
 
 The bridge reports the battery's charge while the device runs on its cells, and declares no battery when it runs on USB power, as [fitting the bridge to Gladys](gladys.md) explains.
@@ -75,6 +81,7 @@ A device on USB power with cells fitted is untested and unsupported.
 ## Missing readings
 
 The minutes missed while the device or the broker is out of reach are never sent later: the readings resume with the next minute once both are back.
+When the device started a new session meanwhile, such as after it lost power and came back stopped, the readings resume as after a start, about two and eleven minutes later, as [reading the device once a minute](readings.md) explains.
 Gladys marks no device as offline; it shows only a "no recent value" badge, once a value is older than 48 hours by default, as [fitting the bridge to Gladys](gladys.md) explains.
 
 ## What the readings can tell
