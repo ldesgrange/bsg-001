@@ -1,0 +1,13 @@
+# The bridge's image, built from the repository's root: `mise run bridge-image`.
+# Each base image is pinned to a digest, with its tag as a comment, and a new digest waits three days like the crates and the tools.
+
+# rust:1.100-trixie; trixie has the glibc of distroless's Debian 13, and libssl-dev and pkg-config already.
+FROM docker.io/library/rust@sha256:a089a104fd16213868771886c1975112d67643045402da01cdce676090f1bd44 AS builder
+WORKDIR /build
+COPY . .
+RUN cargo build --locked --release --package bsg-001-bridge
+
+# gcr.io/distroless/cc-debian13:nonroot holds glibc, libgcc_s, OpenSSL 3 and the CA certificates, and runs as an unprivileged user.
+FROM gcr.io/distroless/cc-debian13@sha256:29ee70762214fe8190cea04ef1c0a84a8365879e047ce8f911ae5a5ab2355fa2
+COPY --from=builder /build/target/release/bsg-001-bridge /usr/local/bin/bsg-001-bridge
+ENTRYPOINT ["/usr/local/bin/bsg-001-bridge"]

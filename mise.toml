@@ -50,6 +50,10 @@ run = [
 description = "Build the command line for release, as target/release/bsg-001"
 run = "cargo build --locked --release --package bsg-001"
 
+[tasks.bridge-image]
+description = "Build the bridge's container image, as bsg-001-bridge:latest, with Podman or else Docker"
+run = "$(command -v podman || echo docker) build --file crates/bridge/Containerfile --tag bsg-001-bridge:latest ."
+
 [tasks.tests]
 description = "Run the unit and integration tests that need no Bluetooth hardware; the executable specifications run with specs-e2e"
 run = "cargo test --locked"

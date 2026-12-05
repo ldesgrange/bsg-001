@@ -56,6 +56,7 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
   The harness moves the fake clock from one wait to the next instead of waiting, so an example spanning minutes runs at once.
   `mise run bridge-specs-e2e` runs them, needs no hardware, and is part of `mise run check` and CI.
   The bridge has no hardware opt-in task yet: one is added once a bridge example can run against a real device.
+  `mise run bridge-image` builds the bridge's container image from `crates/bridge/Containerfile`, whose base images are pinned by digest under the same three-day cooldown; nothing publishes the image.
 
 ## Supply chain
 
