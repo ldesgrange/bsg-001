@@ -1,11 +1,11 @@
 # Fitting the bridge to Gladys
 
 The bridge publishes for Gladys, through the Home Assistant discovery that the MQTT integration of Gladys reads.
-This page records what was tested against Gladys 5.3.6 and Mosquitto 2, and is prose until the bridge's examples cover it.
+This page records what was tested against Gladys 5.3.6 and Mosquitto 2; [publishing to Gladys](publishing.md) holds the bridge's examples of it.
 
 ## What the bridge publishes
 
-The bridge describes the device once it is connected to the broker, with one retained discovery message per value, on `homeassistant/sensor/bsg001_<address>/<value>/config`.
+The bridge describes the device with each reading, before its values, with one retained discovery message per value, on `homeassistant/sensor/bsg001_<address>/<value>/config`.
 `<address>` is the device's address in lower case without its colons, such as `aabbccddeeff`.
 Every message names the same device, with `bsg001_<address>` as its identifier, so Gladys groups the values under one device.
 

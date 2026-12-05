@@ -2,15 +2,56 @@
   "version": 2,
   "oaths": {
     "specs/gladys.md": {
-      "sourceHash": "fnv1a:e8cadf2f",
+      "sourceHash": "fnv1a:4f89e467",
       "examples": []
     },
     "specs/index.md": {
-      "sourceHash": "fnv1a:efa8fb77",
+      "sourceHash": "fnv1a:bab99e39",
       "examples": []
     },
+    "specs/publishing.md": {
+      "sourceHash": "fnv1a:8306864d",
+      "examples": [
+        {
+          "name": "[A device on its cells, measuring for half an hour](#a-device-on-its-cells-measuring-for-half-an-hour)",
+          "line": 31
+        },
+        {
+          "name": "The bridge runs for 12 minutes. At 11:03, the bridge publishes:",
+          "line": 33
+        },
+        {
+          "name": "[A device on its cells, measuring for half an hour](#a-device-on-its-cells-measuring-for-half-an-hour)",
+          "line": 47
+        },
+        {
+          "name": "The bridge runs for 12 minutes. The bridge publishes its first battery level at 0:00. The bridge publishes its first one-minute rate at 2:03",
+          "line": 49
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It has measured without recording for 30 minutes. It counts 1 pulse a minute. Its battery sensor reads 99. The bridge runs for 12 minutes. At 11:03, the bridge publishes:",
+          "line": 57
+        },
+        {
+          "name": "The bridge publishes no battery level",
+          "line": 72
+        },
+        {
+          "name": "[A device on its cells, measuring for half an hour](#a-device-on-its-cells-measuring-for-half-an-hour)",
+          "line": 80
+        },
+        {
+          "name": "The broker is out of reach from 11:30 to 13:30. The bridge runs for 15 minutes. From 11:00, the bridge publishes:",
+          "line": 82
+        },
+        {
+          "name": "The bridge connects to the device only once. The bridge logs:",
+          "line": 91
+        }
+      ]
+    },
     "specs/readings.md": {
-      "sourceHash": "fnv1a:3ac6bd8b",
+      "sourceHash": "fnv1a:e0bc338b",
       "examples": [
         {
           "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It is stopped, having counted 40 pulses since it stopped. It counts 1 pulse a minute. The bridge runs for 12 minutes. The bridge publishes:",
@@ -143,7 +184,7 @@
       ]
     },
     "specs/startup.md": {
-      "sourceHash": "fnv1a:3fef21b6",
+      "sourceHash": "fnv1a:92b379b1",
       "examples": [
         {
           "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It measures without recording. The bridge runs for 2 minutes. The bridge neither stops nor starts the device. The device measures without recording, and holds no records. The bridge logs:",
@@ -170,7 +211,7 @@
           "line": 98
         },
         {
-          "name": "Nothing reaches the broker",
+          "name": "The first message reaches the broker at 1:15",
           "line": 106
         },
         {
@@ -182,7 +223,7 @@
           "line": 131
         },
         {
-          "name": "Nothing reaches the broker",
+          "name": "The first message reaches the broker at 20:15",
           "line": 139
         },
         {
@@ -194,7 +235,7 @@
           "line": 154
         },
         {
-          "name": "Nothing reaches the broker",
+          "name": "The first message reaches the broker at 0:05",
           "line": 164
         },
         {
@@ -206,7 +247,7 @@
           "line": 179
         },
         {
-          "name": "Nothing reaches the broker",
+          "name": "The first message reaches the broker at 0:05",
           "line": 188
         },
         {
@@ -238,7 +279,7 @@
           "line": 272
         },
         {
-          "name": "Nothing reaches the broker",
+          "name": "The first message reaches the broker at 0:05",
           "line": 281
         }
       ]

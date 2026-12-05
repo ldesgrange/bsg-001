@@ -14,7 +14,7 @@ Holding the connection open shows no sign of causing false pulses.
 Over 5 hours each, a real device counted 45 pulses with nothing connected and 53 with a connection held open and a read every minute.
 Chance alone often gives a difference that large at these counts, so the test rules out only an effect larger than about three quarters of the background.
 
-The topics and the format of what is published are provisional, until the bridge is fitted to Gladys, so the examples below describe what is published by its meaning.
+The examples below describe the dose rates published by their meaning; [publishing to Gladys](publishing.md) shows the topics and the messages.
 Times are minutes and seconds after the bridge starts.
 
 ## What can be trusted after a start

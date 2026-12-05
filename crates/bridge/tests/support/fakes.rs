@@ -90,7 +90,8 @@ pub struct Published {
 #[derive(Clone)]
 pub struct FakePublisher {
     clock: FakeClock,
-    reachable: Rc<Cell<bool>>,
+    /// When the broker cannot be reached.
+    out_of_reach: Rc<RefCell<Vec<Stretch>>>,
     published: Rc<RefCell<Vec<Published>>>,
 }
 
@@ -99,13 +100,13 @@ impl FakePublisher {
     pub fn reachable(clock: &FakeClock) -> Self {
         Self {
             clock: clock.clone(),
-            reachable: Rc::new(Cell::new(true)),
+            out_of_reach: Rc::default(),
             published: Rc::default(),
         }
     }
 
-    pub fn set_reachable(&self, reachable: bool) {
-        self.reachable.set(reachable);
+    pub fn stay_out_of_reach(&self, from: Duration, until: Duration) {
+        self.out_of_reach.borrow_mut().push((from, until));
     }
 
     /// Each message that reached the broker, in order.
@@ -116,7 +117,7 @@ impl FakePublisher {
 
 impl Publisher for FakePublisher {
     async fn publish(&self, topic: &Topic, payload: &str, retention: Retention) -> Result<(), PortError> {
-        if !self.reachable.get() {
+        if within(&self.out_of_reach.borrow(), self.clock.elapsed()) {
             return Err("The broker cannot be reached.".into());
         }
         self.published.borrow_mut().push(Published {
@@ -159,6 +160,8 @@ struct DeviceState {
     session_began: i64,
     /// The pulses the sensor counts in each minute.
     pulses_per_minute: u32,
+    /// The raw value of the battery sensor.
+    battery_sensor: u16,
     /// The pulses counted while stopped, which the first minute of the next session holds.
     counted_while_stopped: u32,
     /// The pulses counted while stopped that the first minute of this session holds.
@@ -217,7 +220,7 @@ impl DeviceState {
             part(measuring_time % 3600 / 60),
             part(measuring_time % 60),
         ];
-        for value in [average, one_minute, 198] {
+        for value in [average, one_minute, u32::from(self.battery_sensor)] {
             content.extend_from_slice(&u16::try_from(value).expect("a value the device can send").to_le_bytes());
         }
         content
@@ -246,7 +249,7 @@ fn within(stretches: &[Stretch], now: Duration) -> bool {
 }
 
 impl FakeDevice {
-    /// A device that has just started measuring without recording, and holds no records.
+    /// A device on its cells, at 40%, that has just started measuring without recording, and holds no records.
     pub fn at(address: &str, clock: &FakeClock) -> Self {
         let device = Self {
             address: DeviceAddress::new(address).expect("a valid device address"),
@@ -255,6 +258,7 @@ impl FakeDevice {
             answers: Rc::default(),
         };
         device.set(true, 0, 0);
+        device.read_battery_sensor(198);
         device
     }
 
@@ -276,6 +280,10 @@ impl FakeDevice {
 
     pub fn count_per_minute(&self, pulses: u32) {
         self.state.borrow_mut().pulses_per_minute = pulses;
+    }
+
+    pub fn read_battery_sensor(&self, sensor: u16) {
+        self.state.borrow_mut().battery_sensor = sensor;
     }
 
     pub fn count_while_stopped(&self, pulses: u32) {

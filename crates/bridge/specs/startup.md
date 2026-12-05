@@ -77,7 +77,7 @@ The bridge never gives up on the device.
 When the device cannot be reached, or a command to it fails, the bridge disconnects, waits, connects again and starts over.
 It waits 5 seconds after the first failure, and twice as long after each failure that follows, up to 5 minutes.
 It logs a failure when it first happens or changes, not on every attempt, and logs again once the device measures without recording.
-Nothing reaches the broker in the meantime.
+Nothing reaches the broker in the meantime: the first message reaches it with the first reading of the device measuring without recording.
 
 ### A device out of reach
 
@@ -103,7 +103,7 @@ Error: Device AA:BB:CC:DD:EE:FF was not found. Retrying.
 Started measuring without recording.
 ```
 
-Nothing reaches the broker.
+The first message reaches the broker at 1:15.
 
 ### A device out of reach for a long time
 
@@ -136,7 +136,7 @@ Error: Device AA:BB:CC:DD:EE:FF was not found. Retrying.
 Started measuring without recording.
 ```
 
-Nothing reaches the broker.
+The first message reaches the broker at 20:15.
 
 ### A stop that does not reach the device
 
@@ -161,7 +161,7 @@ Warning: starting a run erases the 12 records the device holds.
 Started measuring without recording.
 ```
 
-Nothing reaches the broker.
+The first message reaches the broker at 0:05.
 
 ### A start that does not reach the device
 
@@ -185,7 +185,7 @@ Error: The command did not reach the device. Retrying.
 Started measuring without recording.
 ```
 
-Nothing reaches the broker.
+The first message reaches the broker at 0:05.
 
 ### A start that does not reach a device holding records
 
@@ -278,4 +278,4 @@ Error: The device did not start. Retrying.
 Started measuring without recording.
 ```
 
-Nothing reaches the broker.
+The first message reaches the broker at 0:05.

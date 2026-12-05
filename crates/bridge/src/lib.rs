@@ -16,17 +16,18 @@ use follow::Interruption;
 
 /// Run the bridge until it is stopped, with the device at `address`, the broker it publishes to, the computer's clock, and where it logs.
 ///
-/// The bridge puts the device into measuring without recording, which erases the records it holds, then reads it once a minute and publishes its dose rates.
+/// The bridge puts the device into measuring without recording, which erases the records it holds, then reads it once a minute and publishes its dose rates and its battery level for Gladys.
 /// When the device is stopped or starts a new session, the bridge puts it back into measuring without recording.
 /// It keeps the connection to the device between reads; when a read fails, it reconnects, waiting longer after each failure, and puts the device back into measuring without recording.
 pub async fn run(address: &DeviceAddress, connector: &impl DeviceConnector, publisher: &impl Publisher, clock: &impl Clock, timer: &impl Timer, log: &impl Log) {
     let mut attempts = Attempts::default();
     let mut tracking = Tracking::default();
+    let publication = published::Publication::new(address, publisher, log);
     loop {
         let (mut device, prepared) = startup::prepare_device(address, connector, clock, timer, log, &mut attempts).await;
         tracking.after(prepared);
         let error = loop {
-            match follow::follow_device(&mut device, &mut tracking, &mut attempts, publisher, clock, timer, log).await {
+            match follow::follow_device(&mut device, &mut tracking, &mut attempts, &publication, clock, timer, log).await {
                 Interruption::Lost(error) => break error,
                 // The bridge does not defer to changes made to the device: it puts it back into service over the same connection.
                 Interruption::OutOfService => match startup::put_back_into_service(&mut device, clock, log, &mut attempts).await {

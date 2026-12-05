@@ -4,7 +4,7 @@ use bsg_001_application::follow::{Followed, Noticed, Tracking, wait_after};
 use bsg_001_application::read::read;
 use bsg_001_application::{Attempts, Clock, DeviceTransport, OperationError, TimeLimited, Timer};
 
-use crate::published::publish_minute;
+use crate::published::Publication;
 use crate::{Log, Publisher};
 
 /// Why the bridge stopped following the device.
@@ -20,7 +20,7 @@ pub(crate) async fn follow_device(
     device: &mut TimeLimited<'_, impl DeviceTransport, impl Timer>,
     tracking: &mut Tracking,
     attempts: &mut Attempts,
-    publisher: &impl Publisher,
+    publication: &Publication<'_, impl Publisher, impl Log>,
     clock: &impl Clock,
     timer: &impl Timer,
     log: &impl Log,
@@ -43,7 +43,7 @@ pub(crate) async fn follow_device(
                 if let Some(noticed) = noticed {
                     log.log(&describe(*noticed));
                 }
-                publish_minute(publisher, *average, *one_minute).await;
+                publication.publish_minute(*average, *one_minute, reading.battery_level()).await;
             }
         }
         if followed.calls_for_service() {
