@@ -1,5 +1,6 @@
 //! The MQTT bridge: a client beside the command line, which publishes the readings of one BSG-001 to an MQTT broker.
 
+pub mod adapters;
 mod follow;
 mod log;
 mod published;

@@ -1,5 +1,5 @@
 # The layers are crates, so Cargo enforces their dependency direction: the clients (the command line and the bridge) -> application -> domain.
-# The command line uses the Bluetooth adapters of crates/bluetooth, as the bridge will; neither client depends on the other.
+# Both clients use the Bluetooth adapters of crates/bluetooth; neither client depends on the other.
 [workspace]
 members = ["crates/cli", "crates/bridge", "crates/bluetooth", "crates/application", "crates/domain"]
 resolver = "3"
@@ -29,6 +29,8 @@ bsg-001-bluetooth = { path = "crates/bluetooth" }
 bsg-001-domain = { path = "crates/domain" }
 futures-util = "0.3.34"
 pulldown-cmark = "~0.13.6"
+# Without its default TLS, which the bridge does not use: it reaches the broker on the local network.
+rumqttc = { version = "~0.25.1", default-features = false }
 serde_json = "~1.0"
 tokio = "~1"
 varar = "~0.8"

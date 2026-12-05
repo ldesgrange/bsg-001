@@ -63,8 +63,7 @@ struct Messages {
 
 impl Messages {
     fn of(address: &DeviceAddress) -> Self {
-        let address = address.to_string().chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_lowercase();
-        Self { address }
+        Self { address: compact(address) }
     }
 
     /// The messages of a minute: the discovery of each value, then the values that can be trusted.
@@ -121,6 +120,11 @@ impl Messages {
             retention: Retention::Retained,
         }
     }
+}
+
+/// The device's address in lower case without its separators, such as `aabbccddeeff`.
+pub(crate) fn compact(address: &DeviceAddress) -> String {
+    address.to_string().chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_lowercase()
 }
 
 fn topic(name: String) -> Topic {

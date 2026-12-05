@@ -1,0 +1,153 @@
+//! The broker the bridge publishes to, and how it logs in.
+
+use std::fmt::{self, Debug, Display, Formatter};
+
+/// The broker the bridge publishes to.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Broker {
+    pub host: BrokerHost,
+    pub port: BrokerPort,
+    pub credentials: Option<Credentials>,
+}
+
+/// The name or IP address of the broker's host: not empty, and without spaces.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BrokerHost(String);
+
+impl BrokerHost {
+    #[must_use]
+    pub fn new(host: String) -> Option<Self> {
+        let valid = !host.is_empty() && !host.contains(char::is_whitespace);
+        valid.then_some(Self(host))
+    }
+}
+
+impl Display for BrokerHost {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.0)
+    }
+}
+
+/// The TCP port the broker listens on, from 1 to 65535.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct BrokerPort(u16);
+
+impl BrokerPort {
+    /// The port of MQTT without TLS.
+    pub const MQTT: Self = Self(1883);
+
+    #[must_use]
+    pub fn parse(port: &str) -> Option<Self> {
+        port.parse().ok().filter(|&port| port != 0).map(Self)
+    }
+
+    pub(crate) fn number(self) -> u16 {
+        self.0
+    }
+}
+
+/// The user name and the password the bridge logs in to the broker with.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Credentials {
+    username: Username,
+    password: Password,
+}
+
+impl Credentials {
+    #[must_use]
+    pub fn new(username: Username, password: Password) -> Self {
+        Self { username, password }
+    }
+
+    pub(crate) fn username(&self) -> &str {
+        &self.username.0
+    }
+
+    pub(crate) fn password(&self) -> &str {
+        &self.password.0
+    }
+}
+
+/// MQTT gives the length of a user name or a password in two bytes.
+const LONGEST_FIELD: usize = 65_535;
+
+/// The user name the bridge logs in with: not empty, and fits in the 65,535 bytes MQTT allows.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Username(String);
+
+impl Username {
+    #[must_use]
+    pub fn new(username: String) -> Option<Self> {
+        let valid = !username.is_empty() && username.len() <= LONGEST_FIELD;
+        valid.then_some(Self(username))
+    }
+}
+
+/// The password the bridge logs in with: not empty, and fits in the 65,535 bytes MQTT allows.
+///
+/// It is never shown, not even when debugging.
+#[derive(Clone, Eq, PartialEq)]
+pub struct Password(String);
+
+impl Password {
+    #[must_use]
+    pub fn new(password: String) -> Option<Self> {
+        let valid = !password.is_empty() && password.len() <= LONGEST_FIELD;
+        valid.then_some(Self(password))
+    }
+}
+
+impl Debug for Password {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.write_str("Password(hidden)")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn takes_a_host_name_or_an_address() {
+        for host in ["broker.lan", "192.168.1.10", "::1"] {
+            assert_eq!(BrokerHost::new(host.to_owned()).map(|host| host.to_string()).as_deref(), Some(host));
+        }
+    }
+
+    #[test]
+    fn refuses_an_empty_host_or_one_with_spaces() {
+        for host in ["", "broker lan", " broker"] {
+            assert_eq!(BrokerHost::new(host.to_owned()), None, "{host:?}");
+        }
+    }
+
+    #[test]
+    fn takes_a_port_from_1_to_65535() {
+        assert_eq!(BrokerPort::parse("1").map(BrokerPort::number), Some(1));
+        assert_eq!(BrokerPort::parse("65535").map(BrokerPort::number), Some(65_535));
+    }
+
+    #[test]
+    fn refuses_a_port_out_of_range_or_not_a_number() {
+        for port in ["0", "65536", "-1", "mqtt", "", " 1883"] {
+            assert_eq!(BrokerPort::parse(port), None, "{port:?}");
+        }
+    }
+
+    #[test]
+    fn refuses_an_empty_user_name_or_password_and_one_longer_than_mqtt_allows() {
+        assert_eq!(Username::new(String::new()), None);
+        assert_eq!(Password::new(String::new()), None);
+        assert!(Username::new("a".repeat(LONGEST_FIELD)).is_some());
+        assert_eq!(Username::new("a".repeat(LONGEST_FIELD + 1)), None);
+        assert_eq!(Password::new("a".repeat(LONGEST_FIELD + 1)), None);
+    }
+
+    #[test]
+    fn never_shows_the_password() {
+        let credentials = Credentials::new(Username::new("gladys".to_owned()).unwrap(), Password::new("s3cret".to_owned()).unwrap());
+        let shown = format!("{credentials:?}");
+        assert!(shown.contains("gladys"), "{shown}");
+        assert!(!shown.contains("s3cret"), "{shown}");
+    }
+}
