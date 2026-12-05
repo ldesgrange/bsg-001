@@ -84,6 +84,8 @@ A device on USB power with cells fitted is untested and unsupported.
 
 The minutes missed while the device or the broker is out of reach are never sent later: the readings resume with the next minute once both are back.
 When the device started a new session meanwhile, such as after it lost power and came back stopped, the readings resume as after a start, about two and eleven minutes later, as [reading the device once a minute](readings.md) explains.
+A sudden forward jump of the host's clock, such as NTP setting the time after boot on a host without a real-time clock, can be taken as a new session too, and holds the readings back the same way.
+Start the bridge once the host's clock is set, after `time-sync.target` under systemd for instance.
 Gladys marks no device as offline; it shows only a "no recent value" badge, once a value is older than 48 hours by default, as [fitting the bridge to Gladys](gladys.md) explains.
 
 ## What the readings can tell
