@@ -11,7 +11,7 @@ It holds no example: what it says about the host and the image was checked by ha
 ## Getting the image
 
 Each release publishes the image `ghcr.io/ldesgrange/bsg-001-bridge`, tagged with its version and `latest`, for Linux x86_64 only; arm64, such as a Raspberry Pi, is neither built nor tested.
-`docker pull ghcr.io/ldesgrange/bsg-001-bridge:0.0.1` fetches it, and `gh attestation verify oci://ghcr.io/ldesgrange/bsg-001-bridge:0.0.1 --repo ldesgrange/bsg-001` checks that the repository's release workflow built it.
+`docker pull ghcr.io/ldesgrange/bsg-001-bridge:0.0.2` fetches it, and `gh attestation verify oci://ghcr.io/ldesgrange/bsg-001-bridge:0.0.2 --repo ldesgrange/bsg-001` checks that the repository's release workflow built it.
 The image runs the bridge as an unprivileged user on Debian 13 (distroless), and holds the CA certificates the bridge checks its broker against.
 
 `mise run bridge-image` builds the same image locally from `crates/bridge/Containerfile`, as `bsg-001-bridge:latest`, with Podman, or with Docker when Podman is not installed.
@@ -33,7 +33,7 @@ podman run --detach --name bsg-001-bridge --restart on-failure \
   -e BSG_001_ADDRESS=AA:BB:CC:DD:EE:FF \
   -e BSG_001_MQTT_HOST=broker.example \
   -e BSG_001_MQTT_USERNAME=bsg-001 -e BSG_001_MQTT_PASSWORD \
-  ghcr.io/ldesgrange/bsg-001-bridge:0.0.1
+  ghcr.io/ldesgrange/bsg-001-bridge:0.0.2
 ```
 
 Without those two options, the bridge cannot talk to BlueZ: it logs that it did not receive a reply, and tries again forever.
@@ -47,7 +47,7 @@ docker run --detach --name bsg-001-bridge --restart unless-stopped \
   -e BSG_001_ADDRESS=AA:BB:CC:DD:EE:FF \
   -e BSG_001_MQTT_HOST=broker.example \
   -e BSG_001_MQTT_USERNAME=bsg-001 -e BSG_001_MQTT_PASSWORD \
-  ghcr.io/ldesgrange/bsg-001-bridge:0.0.1
+  ghcr.io/ldesgrange/bsg-001-bridge:0.0.2
 ```
 
 `-e BSG_001_MQTT_PASSWORD` without a value passes the password from the environment of the shell, so it does not appear in the command line.
@@ -59,7 +59,7 @@ With Docker Compose, the same container is described in a `compose.yaml`:
 ```yaml
 services:
   bsg-001-bridge:
-    image: ghcr.io/ldesgrange/bsg-001-bridge:0.0.1
+    image: ghcr.io/ldesgrange/bsg-001-bridge:0.0.2
     restart: unless-stopped
     stop_grace_period: 15s
     volumes:

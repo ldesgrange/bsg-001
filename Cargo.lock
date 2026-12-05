@@ -118,7 +118,7 @@ dependencies = [
 
 [[package]]
 name = "bsg-001"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "bsg-001-application",
  "bsg-001-bluetooth",
@@ -137,14 +137,14 @@ dependencies = [
 
 [[package]]
 name = "bsg-001-application"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "bsg-001-domain",
 ]
 
 [[package]]
 name = "bsg-001-bluetooth"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "bsg-001-application",
  "bsg-001-domain",
@@ -157,7 +157,7 @@ dependencies = [
 
 [[package]]
 name = "bsg-001-bridge"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "bsg-001-application",
  "bsg-001-bluetooth",
@@ -175,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "bsg-001-domain"
-version = "0.0.1"
+version = "0.0.2"
 
 [[package]]
 name = "btleplug"
