@@ -74,7 +74,7 @@ pub async fn measure_without_recording(transport: &mut impl DeviceTransport, clo
         return Ok(Prepared::Untouched);
     }
     if measuring {
-        stop(transport).await?;
+        stop(transport, warn).await?;
     }
     start(transport, LoggingDuration::OFF, clock, warn).await?;
     Ok(Prepared::Started)
