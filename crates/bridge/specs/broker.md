@@ -26,6 +26,7 @@ The bridge connects to the broker over TLS by default, through the system's Open
 It accepts the broker's certificate only when the system's certificate store trusts it and it matches the host the bridge connects to.
 Otherwise it refuses the connection, and tries again later as it does whenever the broker cannot be reached.
 Its log then gives the reason OpenSSL gave, such as a certificate that failed to verify.
+A host given as an IP address matches a certificate made for that address, so `[::1]` matches one made for the IP address `::1`.
 
 `BSG_001_MQTT_ACCEPT_INVALID_CERTIFICATE=true` keeps TLS but accepts any certificate, such as a self-signed or expired one, or one made for another host.
 The connection is still encrypted, but the bridge can no longer tell its broker from another.

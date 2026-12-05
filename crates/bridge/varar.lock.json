@@ -2,7 +2,7 @@
   "version": 2,
   "oaths": {
     "specs/broker.md": {
-      "sourceHash": "fnv1a:35c3c47c",
+      "sourceHash": "fnv1a:42babded",
       "examples": []
     },
     "specs/gladys.md": {

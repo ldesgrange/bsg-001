@@ -34,8 +34,6 @@ impl Security {
 }
 
 /// The name or IP address of the broker's host: not empty, without spaces, and with an IPv6 address in brackets, such as `[::1]`.
-///
-/// The MQTT client puts the port after the host and a colon, so a bare IPv6 address such as `::1` would never be found.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BrokerHost(String);
 
@@ -45,6 +43,11 @@ impl BrokerHost {
         let bare_ipv6 = host.contains(':') && !host.starts_with('[');
         let valid = !host.is_empty() && !host.contains(char::is_whitespace) && !bare_ipv6;
         valid.then_some(Self(host))
+    }
+
+    /// The name or the IP address alone, with an IPv6 address out of its brackets, such as `::1`.
+    pub(crate) fn unbracketed(&self) -> &str {
+        self.0.strip_prefix('[').and_then(|host| host.strip_suffix(']')).unwrap_or(&self.0)
     }
 }
 
@@ -139,6 +142,13 @@ mod tests {
     fn takes_a_host_name_or_an_address() {
         for host in ["broker.lan", "192.168.1.10", "[::1]"] {
             assert_eq!(BrokerHost::new(host.to_owned()).map(|host| host.to_string()).as_deref(), Some(host));
+        }
+    }
+
+    #[test]
+    fn takes_an_ipv6_address_out_of_its_brackets_and_leaves_a_name_or_an_ipv4_address_alone() {
+        for (host, unbracketed) in [("broker.lan", "broker.lan"), ("192.168.1.10", "192.168.1.10"), ("[::1]", "::1"), ("[fe80::1]", "fe80::1")] {
+            assert_eq!(BrokerHost::new(host.to_owned()).unwrap().unbracketed(), unbracketed);
         }
     }
 

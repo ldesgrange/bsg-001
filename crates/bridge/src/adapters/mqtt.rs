@@ -41,13 +41,7 @@ impl MqttPublisher {
     /// It must be called within a Tokio runtime.
     #[must_use]
     pub fn connect(broker: &Broker, address: &DeviceAddress) -> Self {
-        let mut options = MqttOptions::new(format!("bsg001-{}", compact(address)), broker.host.to_string(), broker.port.number());
-        // A clean session, so the broker keeps nothing for the bridge between connections.
-        options.set_keep_alive(KEEP_ALIVE).set_clean_session(true).set_transport(transport(broker.security));
-        if let Some(credentials) = &broker.credentials {
-            options.set_credentials(credentials.username(), credentials.password());
-        }
-        let (client, event_loop) = AsyncClient::new(options, WAITING_MESSAGES);
+        let (client, event_loop) = AsyncClient::new(options(broker, address), WAITING_MESSAGES);
         let link = Arc::new(Link::default());
         let connection = tokio::spawn(keep_connected(event_loop, Arc::clone(&link)));
         Self { client, link, connection }
@@ -66,6 +60,19 @@ impl Publisher for MqttPublisher {
     fn publish(&self, topic: &Topic, payload: &str, retention: Retention) -> impl Future<Output = Result<(), PortError>> {
         ready(self.link.publish(&self.client, topic, payload, retention))
     }
+}
+
+/// How the client connects to `broker` for the device at `address`.
+fn options(broker: &Broker, address: &DeviceAddress) -> MqttOptions {
+    // The client checks the certificate against the host it is given, and OpenSSL takes `[::1]` for a name, so an IPv6 address goes without its brackets.
+    // The client still finds it: it resolves `::1:8883` as the address before the last colon, and the port after it.
+    let mut options = MqttOptions::new(format!("bsg001-{}", compact(address)), broker.host.unbracketed(), broker.port.number());
+    // A clean session, so the broker keeps nothing for the bridge between connections.
+    options.set_keep_alive(KEEP_ALIVE).set_clean_session(true).set_transport(transport(broker.security));
+    if let Some(credentials) = &broker.credentials {
+        options.set_credentials(credentials.username(), credentials.password());
+    }
+    options
 }
 
 /// How the client reaches the broker: the system's OpenSSL checks the certificate, unless it is to accept any.
@@ -190,6 +197,41 @@ mod tests {
         assert!(matches!(transport(Security::VerifiedTls), Transport::Tls(TlsConfiguration::Native)));
         assert!(matches!(transport(Security::UnverifiedTls), Transport::Tls(TlsConfiguration::NativeConnector(_))));
         assert!(matches!(transport(Security::PlainTcp), Transport::Tcp));
+    }
+
+    #[test]
+    fn gives_the_client_an_ipv6_address_without_its_brackets() {
+        for (host, given) in [("broker.lan", "broker.lan"), ("192.168.1.10", "192.168.1.10"), ("[::1]", "::1")] {
+            let broker = Broker {
+                host: BrokerHost::new(host.to_owned()).unwrap(),
+                port: BrokerPort::MQTT_OVER_TLS,
+                credentials: None,
+                security: Security::VerifiedTls,
+            };
+            let options = options(&broker, &DeviceAddress::new("AA:BB:CC:DD:EE:FF").unwrap());
+            assert_eq!(options.broker_address(), (given.to_owned(), 8883));
+        }
+    }
+
+    #[tokio::test]
+    async fn reaches_a_broker_at_an_ipv6_address() {
+        // A computer without IPv6 has no `::1` to listen on, and nothing to check.
+        let Ok(listener) = TcpListener::bind("[::1]:0").await else { return };
+        let port = listener.local_addr().unwrap().port().to_string();
+        let broker = Broker {
+            host: BrokerHost::new("[::1]".to_owned()).unwrap(),
+            port: BrokerPort::parse(&port).unwrap(),
+            credentials: None,
+            security: Security::PlainTcp,
+        };
+        let publisher = MqttPublisher::connect(&broker, &DeviceAddress::new("AA:BB:CC:DD:EE:FF").unwrap());
+        let mut connection = accept(&listener).await;
+        published_once_connected(&publisher, "0.50", Retention::NotRetained).await;
+        assert_eq!(
+            next_message(&mut connection).await,
+            Some(("bsg-001/test".to_owned(), "0.50".to_owned(), Retention::NotRetained))
+        );
+        publisher.disconnect().await;
     }
 
     #[tokio::test]
