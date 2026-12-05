@@ -1,8 +1,12 @@
 {
   "version": 2,
   "oaths": {
+    "specs/gladys.md": {
+      "sourceHash": "fnv1a:e8cadf2f",
+      "examples": []
+    },
     "specs/index.md": {
-      "sourceHash": "fnv1a:35faed41",
+      "sourceHash": "fnv1a:efa8fb77",
       "examples": []
     },
     "specs/readings.md": {

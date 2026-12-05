@@ -3,6 +3,7 @@
 The bridge connects one BSG-001 to an MQTT broker, and runs until it is stopped.
 It puts the device into measuring without recording, as [starting the bridge](startup.md) explains, then [reads the device once a minute](readings.md) and publishes its dose rates.
 It never gives up on the device: when the device cannot be reached, the bridge tries again, waiting longer after each failure.
+What it publishes is meant for Gladys, as [fitting the bridge to Gladys](gladys.md) explains.
 
 > **Warning:** the device is dedicated to the bridge, and starting the bridge erases the records the device holds.
 > The bridge stops any recording and keeps the device measuring without recording, as [starting the bridge](startup.md) explains.
