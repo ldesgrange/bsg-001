@@ -1,6 +1,6 @@
 //! Reading the device once in each of its minutes, and publishing what can be trusted.
 
-use bsg_001_application::follow::{Followed, Noticed, Tracking, wait_after};
+use bsg_001_application::follow::{Followed, Noticed, Tracking};
 use bsg_001_application::read::read;
 use bsg_001_application::{Attempts, Clock, DeviceTransport, OperationError, TimeLimited, Timer};
 
@@ -49,7 +49,7 @@ pub(crate) async fn follow_device(
         if followed.calls_for_service() {
             return Interruption::OutOfService;
         }
-        timer.wait(wait_after(&reading)).await;
+        timer.wait(tracking.wait_after(&reading, &followed)).await;
     }
 }
 

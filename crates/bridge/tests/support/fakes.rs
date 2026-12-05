@@ -174,8 +174,10 @@ struct DeviceState {
     silent: Vec<Stretch>,
     /// What happens to the device, and when, oldest first.
     events: Vec<(Duration, Event)>,
-    /// When the device answers a read with the reading it gave a minute earlier.
+    /// When the device answers a read with the same reading as the read before.
     stale_reads: Vec<Duration>,
+    /// The content of the last reading the device gave.
+    last_reading: Vec<u8>,
     /// Commands lost on their way to the device, each once.
     lost: Vec<Command>,
     /// Commands the device receives but does not carry out, each once.
@@ -480,11 +482,14 @@ impl DeviceTransport for FakeDevice {
         }
         self.answers.set(self.answers.get() + 1);
         let now = self.clock.elapsed();
-        let state = self.state.borrow();
+        let mut state = self.state.borrow_mut();
         let [low, high] = state.records.to_le_bytes();
         let content = match query {
-            Opcode::QueryReading if state.stale_reads.contains(&now) => state.reading(self.seconds() - 60),
-            Opcode::QueryReading => state.reading(self.seconds()),
+            Opcode::QueryReading if state.stale_reads.contains(&now) => state.last_reading.clone(),
+            Opcode::QueryReading => {
+                state.last_reading = state.reading(self.seconds());
+                state.last_reading.clone()
+            }
             Opcode::QueryLoggingState => vec![state.days, 0, 0, 0, 0, 0, 0, 10, low, high, 0],
             Opcode::QueryName => state.name.clone(),
             _ => return Err(format!("The fake device does not answer {query:?}.").into()),

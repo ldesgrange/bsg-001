@@ -101,20 +101,45 @@ From 12:00, the bridge publishes:
 
 ### A duplicate read
 
-Bluetooth can hand the bridge a reading it already had.
-The bridge discards a reading of a minute it has already published, and waits for the next minute from it.
-That wait can make it miss a minute, which it logs, without making up the values of the minute it missed.
+Bluetooth can hand the bridge a reading it already had, such as an extra reply left over from an earlier read.
+The bridge discards a reading of a minute it has already published, and reads the device again 5 seconds later.
+That second read brings the minute the bridge was waiting for, which it publishes, then it waits for the next minute from it as usual.
 
 [A device measuring for half an hour](#a-device-measuring-for-half-an-hour)
 
-It answers the read at 13:03 with the reading it gave a minute earlier.
+It answers the read at 13:03 with the same reading as the read before.
 The bridge runs for 4 more minutes.
 From 12:00, the bridge publishes:
 
 | at | ten-minute average | one-minute rate |
 | --- | --- | --- |
 | 12:03 | 0.50 | 0.50 |
+| 13:08 | 0.50 | 0.50 |
 | 14:03 | 0.50 | 0.50 |
+| 15:03 | 0.50 | 0.50 |
+
+The bridge logs:
+
+```text
+The device already measures without recording.
+```
+
+### A duplicate read twice in a row
+
+The bridge reads again only once.
+When the second read brings a duplicate too, the bridge discards it and waits for the next minute from it.
+That wait can make it miss a minute, which it logs, without making up the values of the minute it missed.
+
+[A device measuring for half an hour](#a-device-measuring-for-half-an-hour)
+
+It answers the reads at 13:03 and 13:08 with the same reading as the read before them.
+The bridge runs for 4 more minutes.
+From 12:00, the bridge publishes:
+
+| at | ten-minute average | one-minute rate |
+| --- | --- | --- |
+| 12:03 | 0.50 | 0.50 |
+| 14:08 | 0.50 | 0.50 |
 | 15:03 | 0.50 | 0.50 |
 
 The bridge logs:

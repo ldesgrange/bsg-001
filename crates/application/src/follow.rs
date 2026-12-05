@@ -12,13 +12,8 @@ use crate::run::Prepared;
 /// How long after the device's minute begins to read it: its values change by the first second of the minute, and a read takes a second or two.
 const MARGIN: Duration = Duration::from_secs(3);
 
-/// How long to wait after `reading` before reading the next minute of the device.
-///
-/// Each wait follows the device's own clock, so the computer's clock cannot drift away from it.
-#[must_use]
-pub fn wait_after(reading: &Reading) -> Duration {
-    reading.measuring_time.until_next_minute() + MARGIN
-}
+/// How long to wait before reading the device again after a duplicate: the duplicate may be a reply left over from an earlier read, with the reply awaited right behind it.
+const READ_AGAIN: Duration = Duration::from_secs(5);
 
 /// The minute last used, and the session it belongs to.
 #[derive(Debug)]
@@ -35,6 +30,8 @@ struct Last {
 #[derive(Debug, Default)]
 pub struct Tracking {
     last: Option<Last>,
+    /// Whether the last wait was to read again after a duplicate.
+    reading_again: bool,
 }
 
 /// What one reading brings, once compared with those before it.
@@ -83,6 +80,20 @@ impl Tracking {
     pub fn after(&mut self, prepared: Prepared) {
         if prepared == Prepared::Started {
             *self = Self::default();
+        }
+    }
+
+    /// How long to wait after `reading`, which `followed` tells about, before reading the device again.
+    ///
+    /// After a duplicate, the device is read again 5 seconds later, once.
+    /// Otherwise, and after a second duplicate in a row, the wait lasts until 3 seconds into the device's next minute.
+    /// Each such wait follows the device's own clock, so the computer's clock cannot drift away from it.
+    pub fn wait_after(&mut self, reading: &Reading, followed: &Followed) -> Duration {
+        self.reading_again = *followed == Followed::Duplicate && !self.reading_again;
+        if self.reading_again {
+            READ_AGAIN
+        } else {
+            reading.measuring_time.until_next_minute() + MARGIN
         }
     }
 

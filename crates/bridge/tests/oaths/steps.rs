@@ -358,8 +358,17 @@ fn fault_steps(steps: &mut Steps<World>) {
         world.publisher().stay_out_of_reach(time(from)?, time(until)?);
         Ok(world)
     });
-    steps.stimulus("It answers the read at {time} with the reading it gave a minute earlier.", |world: World, at: i64| {
+    steps.stimulus("It answers the read at {time} with the same reading as the read before.", |world: World, at: i64| {
         world.device()?.answer_stale_at(time(at)?);
         Ok(world)
     });
+    steps.stimulus(
+        "It answers the reads at {time} and {time} with the same reading as the read before them.",
+        |world: World, first: i64, second: i64| {
+            let device = world.device()?;
+            device.answer_stale_at(time(first)?);
+            device.answer_stale_at(time(second)?);
+            Ok(world)
+        },
+    );
 }

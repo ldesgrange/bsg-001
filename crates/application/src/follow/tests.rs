@@ -5,7 +5,7 @@ use bsg_001_domain::minute::DeviceMinutes;
 use bsg_001_domain::reading::{DoseRate, Reading};
 
 use crate::OperationError;
-use crate::follow::{Followed, Noticed, Tracking, wait_after};
+use crate::follow::{Followed, Noticed, Tracking};
 use crate::run::Prepared;
 
 /// A reading in `minutes:seconds` of measuring time, with an average and a last minute of `pulses` each.
@@ -131,8 +131,41 @@ fn a_reading_whose_measuring_time_is_no_real_time_is_invalid() {
 
 #[test]
 fn waits_until_3_seconds_into_the_next_minute_of_the_device() {
-    assert_eq!(wait_after(&reading(30, 0, 0, 0)), Duration::from_secs(63));
-    assert_eq!(wait_after(&reading(45, 38, 0, 0)), Duration::from_secs(25));
+    let mut tracking = Tracking::default();
+    let followed = fresh(None, None, None);
+    assert_eq!(tracking.wait_after(&reading(30, 0, 0, 0), &followed), Duration::from_secs(63));
+    assert_eq!(tracking.wait_after(&reading(45, 38, 0, 0), &followed), Duration::from_secs(25));
+}
+
+#[test]
+fn reads_again_5_seconds_after_a_duplicate() {
+    let mut tracking = following();
+    let stale = reading(42, 3, 10, 1);
+    let followed = tracking.follow(&stale, at(13 * 60 + 3)).unwrap();
+    assert_eq!(tracking.wait_after(&stale, &followed), Duration::from_secs(5));
+}
+
+#[test]
+fn waits_for_the_next_minute_after_a_second_duplicate_in_a_row() {
+    let mut tracking = following();
+    let stale = reading(42, 3, 10, 1);
+    let followed = tracking.follow(&stale, at(13 * 60 + 3)).unwrap();
+    tracking.wait_after(&stale, &followed);
+    let followed = tracking.follow(&stale, at(13 * 60 + 8)).unwrap();
+    assert_eq!(tracking.wait_after(&stale, &followed), Duration::from_secs(60), "from the duplicate, as after any reading");
+}
+
+#[test]
+fn reads_again_after_a_duplicate_that_follows_a_fresh_minute() {
+    let mut tracking = following();
+    let stale = reading(42, 3, 10, 1);
+    let followed = tracking.follow(&stale, at(13 * 60 + 3)).unwrap();
+    tracking.wait_after(&stale, &followed);
+    let next = reading(43, 8, 10, 1);
+    let followed = tracking.follow(&next, at(13 * 60 + 8)).unwrap();
+    assert_eq!(tracking.wait_after(&next, &followed), Duration::from_secs(55));
+    let followed = tracking.follow(&next, at(14 * 60 + 3)).unwrap();
+    assert_eq!(tracking.wait_after(&next, &followed), Duration::from_secs(5));
 }
 
 #[test]
