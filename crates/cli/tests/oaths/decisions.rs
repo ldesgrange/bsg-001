@@ -2,8 +2,8 @@
 //!
 //! None of them reads the world of the example: each sets up what it checks itself.
 
-use bsg_001::adapters::bluetooth::{LiveSightings, Report};
 use bsg_001::adapters::cli::{Cli, Command};
+use bsg_001_bluetooth::scanner::{LiveSightings, Report};
 use bsg_001_domain::logging::LoggingDuration;
 use bsg_001_domain::reading::BatteryLevel;
 use clap::{CommandFactory, Parser};

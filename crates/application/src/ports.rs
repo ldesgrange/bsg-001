@@ -38,6 +38,12 @@ pub trait Clock {
     fn now(&self) -> Option<ClockTime>;
 }
 
+/// Time passing on the computer the tool runs on, so that a wait can run on fake time.
+pub trait Timer {
+    /// Return once `duration` has passed.
+    fn wait(&self, duration: Duration) -> impl Future<Output = ()>;
+}
+
 pub trait DeviceConnector {
     type Transport: DeviceTransport;
 

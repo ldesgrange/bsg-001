@@ -15,7 +15,8 @@ pre-commit = { version = "latest", postinstall = "pre-commit install --install-h
 
 gh = "latest"
 opencode = "latest"
-claude-code = "latest"
+# `.claude/settings.json` turns the superpowers plugin on but cannot install it, so installing Claude Code installs it too; CI does not use it.
+claude-code = { version = "latest", postinstall = "[ -n \"$CI\" ] || claude plugin install superpowers@claude-plugins-official --scope project" }
 
 [hooks]
 # `mise install` also downloads the crates of Cargo.lock, so the first build needs no network.
@@ -32,46 +33,62 @@ run = "cargo fmt --all"
 
 [tasks.lint]
 description = "Run lint checks"
-# `--all-targets` leaves out the executable specifications, since their target is not a test by default, so they are linted on their own.
+# `--all-targets` leaves out the executable specifications, since their targets are not tests by default, so they are linted on their own: those of the command line and those of the bridge.
 run = ["cargo clippy --locked --all-targets -- -D warnings", "cargo clippy --locked --test oaths -- -D warnings"]
 
 [tasks.architecture]
-description = "Check that the domain and application crates depend on nothing their allow lists do not name"
-# Each crate is checked on its own, so the allow list in its directory applies to its dependencies only.
+description = "Check that the domain and application crates depend on nothing their allow lists do not name, and that neither client depends on the other"
+# Each crate is checked on its own, so the list in its directory applies to its dependencies only.
 run = [
     "cargo deny --locked --manifest-path crates/domain/Cargo.toml --config crates/domain/deny.toml check bans",
     "cargo deny --locked --manifest-path crates/application/Cargo.toml --config crates/application/deny.toml check bans",
+    "cargo deny --locked --manifest-path crates/cli/Cargo.toml --config crates/cli/deny.toml check bans",
+    "cargo deny --locked --manifest-path crates/bridge/Cargo.toml --config crates/bridge/deny.toml check bans",
 ]
 
 [tasks.build]
 description = "Build the command line for release, as target/release/bsg-001"
 run = "cargo build --locked --release --package bsg-001"
 
+[tasks.bridge-image]
+description = "Build the bridge's container image, as bsg-001-bridge:latest, with Podman or else Docker"
+run = "$(command -v podman || echo docker) build --file crates/bridge/Containerfile --tag bsg-001-bridge:latest ."
+
 [tasks.tests]
 description = "Run the unit and integration tests that need no Bluetooth hardware; the executable specifications run with specs-e2e"
 run = "cargo test --locked"
 
 [tasks.specs-e2e]
-description = "Run every executable specification against fake Bluetooth devices"
-run = "cargo test --locked --test oaths"
+description = "Run every executable specification of the command line against fake Bluetooth devices"
+run = "cargo test --locked --package bsg-001 --test oaths"
+
+[tasks.bridge-specs-e2e]
+description = "Run every executable specification of the bridge against fake Bluetooth devices, a fake broker and a fake clock"
+run = "cargo test --locked --package bsg-001-bridge --test oaths"
 
 [tasks.specs-report]
 description = "Write the specifications, with the results of the last `mise run specs-e2e`, as a site in target/specs-report"
 # It does not run the examples: as a dependency, a failing run would stop it, and the report is most useful when an example fails.
 env = { BSG001_SPECS_REPORT = "target/specs-report" }
-run = "cargo test --locked --test oaths"
+run = "cargo test --locked --package bsg-001 --test oaths"
+
+[tasks.bridge-specs-report]
+description = "Write the bridge's specifications, with the results of the last `mise run bridge-specs-e2e`, as a site in target/bridge-specs-report"
+# Like `specs-report`, it does not run the examples.
+env = { BSG001_SPECS_REPORT = "target/bridge-specs-report" }
+run = "cargo test --locked --package bsg-001-bridge --test oaths"
 
 [tasks.specs-e2e-real]
 description = "Run the executable specifications a real BSG-001 nearby can reproduce; renames it and puts its name back"
 env = { BSG001_E2E_REAL = "1" }
 run = [
-    "cargo test --locked --test discovery_hardware -- --ignored",
-    "cargo test --locked --test oaths -- --test-threads=1",
+    "cargo test --locked --package bsg-001-bluetooth --test discovery_hardware -- --ignored",
+    "cargo test --locked --package bsg-001 --test oaths -- --test-threads=1",
 ]
 
 [tasks.coverage]
 description = "Measure the code the tests and the executable specifications run, as a site in target/coverage/html"
-# `--all-targets` skips the specifications (`test = false`), so they run on their own and the report adds up both runs.
+# `--all-targets` skips the specifications (`test = false`), so they run on their own, those of the command line and of the bridge, and the report adds up both runs.
 run = [
     "cargo llvm-cov clean --workspace",
     "cargo llvm-cov --locked --workspace --no-report",
@@ -93,5 +110,5 @@ description = "Lint the GitHub Actions workflows"
 run = "jactionlint"
 
 [tasks.check]
-description = "Run formatting, lint, workflow lint, architecture checks, tests and the executable specifications"
-run = ["mise run format-check", "mise run lint", "mise run lint-actions", "mise run architecture", "mise run tests", "mise run specs-e2e"]
+description = "Run formatting, lint, workflow lint, architecture checks, tests and the executable specifications of both clients"
+run = ["mise run format-check", "mise run lint", "mise run lint-actions", "mise run architecture", "mise run tests", "mise run specs-e2e", "mise run bridge-specs-e2e"]

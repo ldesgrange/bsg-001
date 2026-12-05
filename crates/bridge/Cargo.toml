@@ -1,0 +1,37 @@
+[package]
+name = "bsg-001-bridge"
+description = "Bridge that publishes the readings of one FTLab Wireless Smart Geiger BSG-001 to an MQTT broker."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# The bridge is a client beside the command line: it never depends on it, and `mise run architecture` checks it against crates/bridge/deny.toml.
+[dependencies]
+bsg-001-application.workspace = true
+bsg-001-bluetooth.workspace = true
+bsg-001-domain.workspace = true
+# TLS through the system's OpenSSL.
+rumqttc = { workspace = true, features = ["use-native-tls"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "signal", "time"] }
+
+[dev-dependencies]
+pulldown-cmark.workspace = true
+serde_json.workspace = true
+# The MQTT adapter's tests stand in for the broker on a local TCP port.
+tokio = { workspace = true, features = ["io-util", "net"] }
+varar.workspace = true
+varar-cargotest.workspace = true
+varar-config.workspace = true
+varar-core.workspace = true
+varar-runner.workspace = true
+
+# The bridge's executable specifications run on their own with `mise run bridge-specs-e2e`, not with the other tests.
+[[test]]
+name = "oaths"
+path = "tests/oaths.rs"
+harness = false
+test = false

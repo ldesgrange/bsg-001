@@ -12,8 +12,7 @@ use std::sync::Arc;
 
 use libtest_mimic::{Arguments, Completion, Failed, Trial};
 use varar::{Registry, Steps};
-use varar_core::reference::{OathWorkspace, build_workspace};
-use varar_runner::{example_names, find_oaths, plan_oath};
+use varar_runner::{example_names, plan_oath};
 
 #[path = "oaths/decisions.rs"]
 mod decisions;
@@ -21,13 +20,14 @@ mod decisions;
 mod fakes;
 #[path = "oaths/protocol.rs"]
 mod protocol;
-#[path = "support/report.rs"]
+#[path = "../../../tests/support/report.rs"]
 mod report;
 #[path = "oaths/sessions.rs"]
 mod sessions;
 #[path = "oaths/world.rs"]
 mod world;
 
+use report::load_oaths;
 use world::{E2E_STEPS, SKIPPED, World, hardware};
 
 fn build_registry() -> Registry {
@@ -40,21 +40,6 @@ fn build_registry() -> Registry {
 
 fn context(_oath_file: &str) -> Rc<dyn Any> {
     Rc::new(World::default())
-}
-
-/// Every oath, by its path from the repository root, with its source, and the workspace that resolves the references between them.
-fn load_oaths(root: &Path) -> (Vec<(String, String)>, OathWorkspace) {
-    let config = varar_config::read_config(root).unwrap_or_else(|error| panic!("{error}"));
-    let oaths: Vec<(String, String)> = find_oaths(&config, root)
-        .iter()
-        .map(|path| {
-            let relative = path.strip_prefix(root).unwrap_or(path).to_string_lossy().replace('\\', "/");
-            (relative, std::fs::read_to_string(path).expect("the oath can be read"))
-        })
-        .collect();
-    let documents: Vec<_> = oaths.iter().map(|(path, source)| varar_core::parse::parse(path, source)).collect();
-    let workspace = build_workspace(&documents);
-    (oaths, workspace)
 }
 
 /// Render the oaths, with the results of the last run, as a site in `out`.

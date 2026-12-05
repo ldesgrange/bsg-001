@@ -7,6 +7,10 @@
       <sourceFolder url="file://$MODULE_DIR$/crates/cli/tests" isTestSource="true" />
       <sourceFolder url="file://$MODULE_DIR$/crates/application/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/domain/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/bluetooth/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/bluetooth/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/bridge/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/bridge/tests" isTestSource="true" />
       <excludeFolder url="file://$MODULE_DIR$/target" />
     </content>
     <orderEntry type="inheritedJdk" />

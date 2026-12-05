@@ -8,6 +8,7 @@ extern crate alloc;
 
 mod device;
 pub mod logging;
+pub mod minute;
 pub mod protocol;
 pub mod reading;
 

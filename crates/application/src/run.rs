@@ -55,3 +55,27 @@ pub async fn stop(transport: &mut impl DeviceTransport, warn: &mut impl FnMut(St
         Ok(())
     }
 }
+
+/// What putting a device into measuring without recording took.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Prepared {
+    /// The device already measured without recording, and was left as it was.
+    Untouched,
+    /// The device was started without recording, after its run was stopped if it was recording.
+    Started,
+}
+
+/// Put the device into measuring without recording, whatever state it is in, and confirm it from the state it then reports.
+///
+/// A run that records is stopped first, and starting erases the records the device holds, which `warn` is told about.
+pub async fn measure_without_recording(transport: &mut impl DeviceTransport, clock: &impl Clock, warn: &mut impl FnMut(String)) -> Result<Prepared, OperationError> {
+    let measuring = read(transport).await?.is_measuring();
+    if measuring && logging_state(transport).await?.duration == LoggingDuration::OFF {
+        return Ok(Prepared::Untouched);
+    }
+    if measuring {
+        stop(transport, warn).await?;
+    }
+    start(transport, LoggingDuration::OFF, clock, warn).await?;
+    Ok(Prepared::Started)
+}

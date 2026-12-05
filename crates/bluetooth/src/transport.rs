@@ -8,7 +8,7 @@ use btleplug::platform::{Adapter, Peripheral};
 use futures_util::{Stream, StreamExt};
 use uuid::Uuid;
 
-use crate::adapters::bluetooth::{first_adapter, scan};
+use crate::scanner::{first_adapter, scan};
 use bsg_001_application::{DeviceConnector, DeviceTransport, PortError};
 use bsg_001_domain::DeviceAddress;
 use bsg_001_domain::protocol::Opcode;

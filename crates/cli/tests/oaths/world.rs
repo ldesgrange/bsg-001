@@ -7,11 +7,11 @@ use std::rc::Rc;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use bsg_001::adapters::bluetooth::BtleplugDeviceScanner;
 use bsg_001::adapters::cli::{Cli, NoProgress, run};
-use bsg_001::adapters::device_bluetooth::BluetoothConnector;
 use bsg_001::adapters::system_clock::SystemClock;
 use bsg_001_application::{Clock, DeviceConnector, DeviceScanner, discover_each_device};
+use bsg_001_bluetooth::scanner::BtleplugDeviceScanner;
+use bsg_001_bluetooth::transport::BluetoothConnector;
 use bsg_001_domain::{DeviceInfo, DeviceLabel};
 use clap::Parser;
 use tokio::runtime::Builder;

@@ -36,7 +36,7 @@ Battery: 40%
   It covers ten minutes whatever the record interval of the run.
 - **One-minute dose rate** is the rate over the last completed minute, followed by the number of pulses the sensor counted in that minute.
   It reacts faster than the average and fluctuates more.
-- **Battery** is the charge level, as a percentage.
+- **Battery** is the charge level, as a percentage, or `USB powered` when the device has no cells.
 
 Dose rates are in microsieverts per hour and have two decimal places.
 Quiet indoor background usually gives an average between 0.00 and 0.05 µSv/h.
@@ -50,7 +50,9 @@ The tool works the pulses back out of that value and shows the rate they amount 
 
 The device reports a raw battery sensor value, not a percentage.
 The tool turns it into one of seven levels, the same way the vendor application does: 100%, 80%, 60%, 40%, 20%, 10% or 1%.
-The levels suit rechargeable cells, and a device powered over USB without cells shows 1%.
+The levels are built for NiMH cells.
+A sensor value below 150 means no cells are fitted and the device runs on USB power alone, so the tool shows `USB powered` instead of a percentage.
+USB power with cells fitted is untested and unsupported.
 
 Light reaching the sensor and knocks on the case register as radiation, so a sudden high reading is not always real.
 A spike leaves the one-minute dose rate after a minute, but stays in the average dose rate for ten minutes.
@@ -89,6 +91,7 @@ Battery: 100%
 <summary>How the battery percentage is worked out</summary>
 
 Each level covers a range of battery sensor values, and the lowest level is 1%, never 0%.
+Below 150 the device is USB powered and has no level.
 
 For each battery sensor value, the tool shows the percentage in this table.
 
@@ -107,8 +110,35 @@ For each battery sensor value, the tool shows the percentage in this table.
 | 193 | 10% |
 | 191 | 10% |
 | 190 | 1% |
-| 99 | 1% |
-| 0 | 1% |
+| 150 | 1% |
+| 149 | USB powered |
+| 99 | USB powered |
+| 0 | USB powered |
+
+</details>
+
+<details>
+<summary>A device without cells</summary>
+
+A device powered over USB with no cells fitted reads a battery sensor value near 99.
+It has no charge level, so the tool says it is USB powered.
+
+A device at address "AA:BB:CC:DD:EE:FF" reports this reading:
+
+| status | measuring time | average dose rate | one-minute dose rate | battery sensor |
+| --- | --- | --- | --- | --- |
+| measuring | 0 d 00:12:18 | 0.05 | 0.50 (1 pulse) | 99 |
+
+Here is the terminal session:
+
+```console
+$ bsg-001 read --address AA:BB:CC:DD:EE:FF
+Status: measuring
+Measuring time: 0 d 00:12:18
+Average dose rate: 0.05 µSv/h
+One-minute dose rate: 0.50 µSv/h (1 pulse)
+Battery: USB powered
+```
 
 </details>
 

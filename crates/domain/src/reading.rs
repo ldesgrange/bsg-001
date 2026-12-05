@@ -1,6 +1,7 @@
 //! What a BSG-001 reports when asked for its current reading.
 
 use core::fmt::{self, Display, Formatter};
+use core::time::Duration;
 
 use crate::protocol::{ProtocolError, decode_number};
 
@@ -11,6 +12,20 @@ pub struct MeasuringTime {
     hours: u8,
     minutes: u8,
     seconds: u8,
+}
+
+impl MeasuringTime {
+    /// How long until the next minute of measuring time begins.
+    #[must_use]
+    pub fn until_next_minute(self) -> Duration {
+        Duration::from_secs(60_u64.saturating_sub(u64::from(self.seconds)))
+    }
+
+    /// The whole measuring time in seconds, unless its hours, minutes or seconds are out of range.
+    pub(crate) fn seconds(self) -> Option<u32> {
+        let [days, hours, minutes, seconds] = [self.days, self.hours, self.minutes, self.seconds].map(u32::from);
+        (hours < 24 && minutes < 60 && seconds < 60).then_some(((days * 24 + hours) * 60 + minutes) * 60 + seconds)
+    }
 }
 
 impl Display for MeasuringTime {
@@ -49,18 +64,30 @@ impl Display for DoseRate {
     }
 }
 
-/// A battery charge level: one of the seven percentages the vendor application shows.
+/// The battery of a device: one of the seven percentages the vendor application shows, or USB power when no cells are fitted.
 ///
 /// It can only be built from a battery sensor value, so no other percentage exists.
+/// The levels are built for `NiMH` cells; USB power with cells fitted is untested and unsupported.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct BatteryLevel {
-    percentage: u8,
+pub struct BatteryLevel(Charge);
+
+/// What the sensor value says; private, so a level can only come from `BatteryLevel::from_sensor`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Charge {
+    UsbPowered,
+    Percentage(u8),
 }
 
+/// Below this sensor value no cells are fitted: a device on USB power alone reads about 99.
+const FIRST_SENSOR_WITH_CELLS: u16 = 150;
+
 impl BatteryLevel {
-    /// The level for a battery sensor value; the lowest level is 1%, never 0%.
+    /// The level for a battery sensor value; the lowest percentage is 1%, never 0%.
     #[must_use]
     pub fn from_sensor(sensor: u16) -> Self {
+        if sensor < FIRST_SENSOR_WITH_CELLS {
+            return Self(Charge::UsbPowered);
+        }
         let percentage = match sensor {
             211.. => 100,
             205..=210 => 80,
@@ -70,13 +97,25 @@ impl BatteryLevel {
             191..=193 => 10,
             ..=190 => 1,
         };
-        Self { percentage }
+        Self(Charge::Percentage(percentage))
+    }
+
+    /// The charge as a percentage, or none on USB power, which has no charge level.
+    #[must_use]
+    pub fn percentage(self) -> Option<u8> {
+        match self.0 {
+            Charge::UsbPowered => None,
+            Charge::Percentage(percentage) => Some(percentage),
+        }
     }
 }
 
 impl Display for BatteryLevel {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{}%", self.percentage)
+        match self.0 {
+            Charge::UsbPowered => formatter.write_str("USB powered"),
+            Charge::Percentage(percentage) => write!(formatter, "{percentage}%"),
+        }
     }
 }
 

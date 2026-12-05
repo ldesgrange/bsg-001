@@ -119,3 +119,11 @@ fn a_download_missing_records_is_truncated() {
     download.receive(&[1, 0, 2]);
     assert_eq!(download.records(), Err(ProtocolError::TruncatedRecords));
 }
+
+#[test]
+fn the_time_between_two_clock_times_counts_the_days_between_them() {
+    let earlier = ClockTime::new(2026, 2, 28, 23, 59, 30).unwrap();
+    let later = ClockTime::new(2026, 3, 1, 0, 1, 0).unwrap();
+    assert_eq!(later.since(earlier), core::time::Duration::from_secs(90));
+    assert_eq!(earlier.since(later), core::time::Duration::ZERO, "an earlier time is no time later");
+}

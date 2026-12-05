@@ -13,7 +13,12 @@ mise run check
 
 The tool is written in Rust and executes the oaths in `specs/` with Varar.
 
-The layers are crates of one Cargo workspace: `crates/domain`, `crates/application`, and `crates/cli`, the command line with the Bluetooth adapters it uses.
+The layers are crates of one Cargo workspace: `crates/domain`, `crates/application`, `crates/bluetooth`, the Bluetooth adapters, and `crates/cli`, the command line.
+The MQTT bridge in `crates/bridge` is a second client beside the command line, with its own oaths; neither client depends on the other.
+`mise run bridge-image` builds it as the container image `bsg-001-bridge:latest`, and [running the bridge](crates/bridge/specs/running.md) explains how to run it.
+
+> **Warning:** the bridge takes the device over: it stops any recording and starts the device without recording, which erases the records the device holds, as [starting the bridge](crates/bridge/specs/startup.md) explains.
+
 The compiler keeps each layer to the dependencies its manifest declares, and `mise run architecture` checks those dependencies against the allow list in each crate's `deny.toml`: the domain depends on nothing, and the application on the domain only.
 Both crates are `#![no_std]`, so they cannot reach the clock, threads, files or the network through the standard library either.
 Formatting uses a 180-column target, and dependency auditing (known vulnerabilities, licences and sources, configured in `deny.toml`) runs at pre-push or with `mise run audit`.
@@ -70,6 +75,8 @@ Each example is framed in green when it passed and in red when it failed, and ho
 The sentences of an example are coloured by its kind: e2e when it runs the `bsg-001` command, core when it checks the code directly.
 A step binding is e2e when it is registered with `e2e_sensor` in `crates/cli/tests/oaths/`.
 Each push to `main` publishes that site, with the results of its CI run, at <https://ldesgrange.github.io/bsg-001/>.
+After `mise run bridge-specs-e2e`, `mise run bridge-specs-report` does the same for the bridge's oaths, in `target/bridge-specs-report/`.
+Each push to `main` publishes it with the manual, at <https://ldesgrange.github.io/bsg-001/bridge/>.
 
 `mise run coverage` measures which code the tests and the executable specifications run, and writes the report as a site in `target/coverage/html/`.
 Each push to `main` whose specifications pass publishes it with the manual, at <https://ldesgrange.github.io/bsg-001/coverage/>.

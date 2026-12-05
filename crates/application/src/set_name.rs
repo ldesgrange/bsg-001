@@ -1,12 +1,12 @@
 //! Device naming command and response handling.
 
 use crate::OperationError;
+use crate::name::query_name;
 use crate::ports::DeviceTransport;
-use crate::query::query;
 use alloc::borrow::ToOwned;
 use alloc::string::String;
 use bsg_001_domain::DeviceLabel;
-use bsg_001_domain::protocol::{Opcode, command_frame, decode_text, encode_text};
+use bsg_001_domain::protocol::{Opcode, command_frame, encode_text};
 
 /// Give the device a new name, and the name it then reports it has stored.
 ///
@@ -15,8 +15,7 @@ pub async fn set_name(transport: &mut impl DeviceTransport, label: &DeviceLabel,
     warn("renaming during logging may reset the measuring-time counter.".to_owned());
     let text = encode_text(label.as_str()).expect("a label is four ASCII characters");
     transport.write(&command_frame(Opcode::SetName, &text)).await?;
-    let stored = |content: &[u8]| decode_text(content).ok().and_then(|text| DeviceLabel::new(text).ok()).ok_or(());
-    let confirmed = query(transport, Opcode::QueryName, stored, OperationError::InvalidName).await?;
+    let confirmed = query_name(transport).await?.ok_or(OperationError::InvalidName)?;
     if confirmed != *label {
         return Err(OperationError::NameNotConfirmed);
     }

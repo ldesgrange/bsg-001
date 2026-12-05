@@ -1,4 +1,4 @@
-use bsg_001::adapters::bluetooth::{LiveSightings, Report, device_info_from_advertisement};
+use bsg_001_bluetooth::scanner::{LiveSightings, Report, device_info_from_advertisement};
 
 #[test]
 fn maps_advertisement_properties_to_device_information() {
