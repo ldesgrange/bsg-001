@@ -5,13 +5,15 @@ use std::fmt::{self, Display, Formatter};
 
 use bsg_001_domain::{DeviceAddress, DeviceValidationError};
 
-use super::broker::{Broker, BrokerHost, BrokerPort, Credentials, Password, Username};
+use super::broker::{Broker, BrokerHost, BrokerPort, Credentials, Password, Security, Username};
 
 pub const ADDRESS_VARIABLE: &str = "BSG_001_ADDRESS";
 pub const HOST_VARIABLE: &str = "BSG_001_MQTT_HOST";
 pub const PORT_VARIABLE: &str = "BSG_001_MQTT_PORT";
 pub const USERNAME_VARIABLE: &str = "BSG_001_MQTT_USERNAME";
 pub const PASSWORD_VARIABLE: &str = "BSG_001_MQTT_PASSWORD";
+pub const ACCEPT_INVALID_CERTIFICATE_VARIABLE: &str = "BSG_001_MQTT_ACCEPT_INVALID_CERTIFICATE";
+pub const WITHOUT_TLS_VARIABLE: &str = "BSG_001_MQTT_WITHOUT_TLS";
 
 /// What the bridge needs to run: the device it reads, and the broker it publishes to.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -28,8 +30,17 @@ impl Configuration {
         let address = DeviceAddress::new(address).map_err(ConfigurationError::Address)?;
         let host = variable(HOST_VARIABLE).ok_or(ConfigurationError::MissingHost)?;
         let host = BrokerHost::new(host.clone()).ok_or(ConfigurationError::Host(host))?;
+        let security = match (
+            switch(variable(ACCEPT_INVALID_CERTIFICATE_VARIABLE), ACCEPT_INVALID_CERTIFICATE_VARIABLE)?,
+            switch(variable(WITHOUT_TLS_VARIABLE), WITHOUT_TLS_VARIABLE)?,
+        ) {
+            (false, false) => Security::VerifiedTls,
+            (true, false) => Security::UnverifiedTls,
+            (false, true) => Security::PlainTcp,
+            (true, true) => return Err(ConfigurationError::CertificateWithoutTls),
+        };
         let port = match variable(PORT_VARIABLE) {
-            None => BrokerPort::MQTT,
+            None => security.default_port(),
             Some(port) => BrokerPort::parse(&port).ok_or(ConfigurationError::Port(port))?,
         };
         let credentials = match (variable(USERNAME_VARIABLE), variable(PASSWORD_VARIABLE)) {
@@ -42,8 +53,32 @@ impl Configuration {
         };
         Ok(Self {
             address,
-            broker: Broker { host, port, credentials },
+            broker: Broker {
+                host,
+                port,
+                credentials,
+                security,
+            },
         })
+    }
+
+    /// The warning to give when the connection to the broker is less safe than it should be, naming the variable that made it so.
+    #[must_use]
+    pub fn warning(&self) -> Option<String> {
+        match self.broker.security {
+            Security::VerifiedTls => None,
+            Security::UnverifiedTls => Some(format!("Warning: the broker's certificate is not checked ({ACCEPT_INVALID_CERTIFICATE_VARIABLE}).")),
+            Security::PlainTcp => Some(format!("Warning: the connection to the broker is not encrypted ({WITHOUT_TLS_VARIABLE}).")),
+        }
+    }
+}
+
+/// Whether a variable that takes `true` or `false` is set to `true`, not set counting as `false`.
+fn switch(value: Option<String>, variable: &'static str) -> Result<bool, ConfigurationError> {
+    match value.as_deref() {
+        None | Some("false") => Ok(false),
+        Some("true") => Ok(true),
+        Some(_) => Err(ConfigurationError::NotTrueOrFalse(variable, value.unwrap_or_default())),
     }
 }
 
@@ -59,6 +94,8 @@ pub enum ConfigurationError {
     Port(String),
     HalfCredentials,
     TooLong(&'static str),
+    NotTrueOrFalse(&'static str, String),
+    CertificateWithoutTls,
 }
 
 impl Display for ConfigurationError {
@@ -74,6 +111,11 @@ impl Display for ConfigurationError {
             Self::Port(port) => write!(formatter, "{PORT_VARIABLE} must be a port from 1 to 65535, not {port:?}."),
             Self::HalfCredentials => write!(formatter, "Set both {USERNAME_VARIABLE} and {PASSWORD_VARIABLE} to log in to the broker, or neither."),
             Self::TooLong(variable) => write!(formatter, "{variable} must not be longer than 65,535 bytes."),
+            Self::NotTrueOrFalse(variable, value) => write!(formatter, "{variable} must be true or false, not {value:?}."),
+            Self::CertificateWithoutTls => write!(
+                formatter,
+                "{ACCEPT_INVALID_CERTIFICATE_VARIABLE} has no certificate to accept when {WITHOUT_TLS_VARIABLE} is true."
+            ),
         }
     }
 }
@@ -95,15 +137,16 @@ mod tests {
     const HOST: (&str, &str) = (HOST_VARIABLE, "broker.lan");
 
     #[test]
-    fn needs_only_the_address_and_the_host_and_takes_the_port_of_mqtt() {
+    fn needs_only_the_address_and_the_host_and_connects_over_verified_tls_on_its_port() {
         assert_eq!(
             configured(&[ADDRESS, HOST]),
             Ok(Configuration {
                 address: DeviceAddress::new("AA:BB:CC:DD:EE:FF").unwrap(),
                 broker: Broker {
                     host: BrokerHost::new("broker.lan".to_owned()).unwrap(),
-                    port: BrokerPort::parse("1883").unwrap(),
+                    port: BrokerPort::parse("8883").unwrap(),
                     credentials: None,
+                    security: Security::VerifiedTls,
                 },
             })
         );
@@ -121,7 +164,11 @@ mod tests {
     fn counts_an_empty_variable_as_not_set() {
         assert_eq!(
             configured(&[ADDRESS, HOST, (PORT_VARIABLE, ""), (USERNAME_VARIABLE, ""), (PASSWORD_VARIABLE, "")]).map(|configuration| configuration.broker.port),
-            Ok(BrokerPort::MQTT)
+            Ok(BrokerPort::MQTT_OVER_TLS)
+        );
+        assert_eq!(
+            configured(&[ADDRESS, HOST, (ACCEPT_INVALID_CERTIFICATE_VARIABLE, ""), (WITHOUT_TLS_VARIABLE, "")]).map(|configuration| configuration.broker.security),
+            Ok(Security::VerifiedTls)
         );
         assert_eq!(configured(&[(ADDRESS_VARIABLE, ""), HOST]), Err(ConfigurationError::MissingAddress));
     }
@@ -142,6 +189,92 @@ mod tests {
         assert_eq!(
             bare_ipv6.to_string(),
             "BSG_001_MQTT_HOST must be the name or the IP address of the broker's host, without spaces, and an IPv6 address in brackets, such as [::1], not \"::1\"."
+        );
+    }
+
+    fn security(variables: &[(&str, &str)]) -> Result<(Security, BrokerPort), ConfigurationError> {
+        configured(&[&[ADDRESS, HOST], variables].concat()).map(|configuration| (configuration.broker.security, configuration.broker.port))
+    }
+
+    #[test]
+    fn takes_false_as_not_set() {
+        assert_eq!(
+            security(&[(ACCEPT_INVALID_CERTIFICATE_VARIABLE, "false"), (WITHOUT_TLS_VARIABLE, "false")]),
+            Ok((Security::VerifiedTls, BrokerPort::MQTT_OVER_TLS))
+        );
+    }
+
+    #[test]
+    fn accepts_an_invalid_certificate_over_tls_on_its_port() {
+        assert_eq!(
+            security(&[(ACCEPT_INVALID_CERTIFICATE_VARIABLE, "true")]),
+            Ok((Security::UnverifiedTls, BrokerPort::MQTT_OVER_TLS))
+        );
+        assert_eq!(
+            security(&[(ACCEPT_INVALID_CERTIFICATE_VARIABLE, "true"), (WITHOUT_TLS_VARIABLE, "false")]),
+            Ok((Security::UnverifiedTls, BrokerPort::MQTT_OVER_TLS))
+        );
+    }
+
+    #[test]
+    fn connects_without_tls_on_the_port_of_mqtt() {
+        assert_eq!(security(&[(WITHOUT_TLS_VARIABLE, "true")]), Ok((Security::PlainTcp, BrokerPort::MQTT)));
+        assert_eq!(
+            security(&[(ACCEPT_INVALID_CERTIFICATE_VARIABLE, "false"), (WITHOUT_TLS_VARIABLE, "true")]),
+            Ok((Security::PlainTcp, BrokerPort::MQTT))
+        );
+    }
+
+    #[test]
+    fn takes_the_port_given_whatever_the_security() {
+        let port = BrokerPort::parse("1884").unwrap();
+        assert_eq!(security(&[(PORT_VARIABLE, "1884")]), Ok((Security::VerifiedTls, port)));
+        assert_eq!(
+            security(&[(PORT_VARIABLE, "1884"), (ACCEPT_INVALID_CERTIFICATE_VARIABLE, "true")]),
+            Ok((Security::UnverifiedTls, port))
+        );
+        assert_eq!(security(&[(PORT_VARIABLE, "1884"), (WITHOUT_TLS_VARIABLE, "true")]), Ok((Security::PlainTcp, port)));
+    }
+
+    #[test]
+    fn refuses_anything_but_true_or_false() {
+        for value in ["yes", "TRUE", "1", " true"] {
+            assert_eq!(
+                security(&[(WITHOUT_TLS_VARIABLE, value)]),
+                Err(ConfigurationError::NotTrueOrFalse(WITHOUT_TLS_VARIABLE, value.to_owned()))
+            );
+            assert_eq!(
+                security(&[(ACCEPT_INVALID_CERTIFICATE_VARIABLE, value)]),
+                Err(ConfigurationError::NotTrueOrFalse(ACCEPT_INVALID_CERTIFICATE_VARIABLE, value.to_owned()))
+            );
+        }
+        assert_eq!(
+            security(&[(WITHOUT_TLS_VARIABLE, "yes")]).unwrap_err().to_string(),
+            "BSG_001_MQTT_WITHOUT_TLS must be true or false, not \"yes\"."
+        );
+    }
+
+    #[test]
+    fn refuses_to_accept_an_invalid_certificate_without_tls() {
+        let error = security(&[(ACCEPT_INVALID_CERTIFICATE_VARIABLE, "true"), (WITHOUT_TLS_VARIABLE, "true")]).unwrap_err();
+        assert_eq!(error, ConfigurationError::CertificateWithoutTls);
+        assert_eq!(
+            error.to_string(),
+            "BSG_001_MQTT_ACCEPT_INVALID_CERTIFICATE has no certificate to accept when BSG_001_MQTT_WITHOUT_TLS is true."
+        );
+    }
+
+    #[test]
+    fn warns_only_when_the_connection_is_relaxed() {
+        let warning = |variables: &[(&str, &str)]| configured(&[&[ADDRESS, HOST], variables].concat()).unwrap().warning();
+        assert_eq!(warning(&[]), None);
+        assert_eq!(
+            warning(&[(ACCEPT_INVALID_CERTIFICATE_VARIABLE, "true")]).as_deref(),
+            Some("Warning: the broker's certificate is not checked (BSG_001_MQTT_ACCEPT_INVALID_CERTIFICATE).")
+        );
+        assert_eq!(
+            warning(&[(WITHOUT_TLS_VARIABLE, "true")]).as_deref(),
+            Some("Warning: the connection to the broker is not encrypted (BSG_001_MQTT_WITHOUT_TLS).")
         );
     }
 

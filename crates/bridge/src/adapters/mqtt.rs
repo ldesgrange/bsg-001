@@ -9,10 +9,11 @@ use std::time::Duration;
 
 use bsg_001_application::{Attempts, PortError};
 use bsg_001_domain::DeviceAddress;
-use rumqttc::{AsyncClient, Event, EventLoop, Incoming, MqttOptions, Outgoing, QoS};
+use rumqttc::tokio_native_tls::native_tls::TlsConnector;
+use rumqttc::{AsyncClient, Event, EventLoop, Incoming, MqttOptions, Outgoing, QoS, TlsConfiguration, Transport};
 use tokio::task::JoinHandle;
 
-use super::broker::Broker;
+use super::broker::{Broker, Security};
 use crate::published::compact;
 use crate::{Publisher, Retention, Topic};
 
@@ -42,7 +43,7 @@ impl MqttPublisher {
     pub fn connect(broker: &Broker, address: &DeviceAddress) -> Self {
         let mut options = MqttOptions::new(format!("bsg001-{}", compact(address)), broker.host.to_string(), broker.port.number());
         // A clean session, so the broker keeps nothing for the bridge between connections.
-        options.set_keep_alive(KEEP_ALIVE).set_clean_session(true);
+        options.set_keep_alive(KEEP_ALIVE).set_clean_session(true).set_transport(transport(broker.security));
         if let Some(credentials) = &broker.credentials {
             options.set_credentials(credentials.username(), credentials.password());
         }
@@ -64,6 +65,22 @@ impl MqttPublisher {
 impl Publisher for MqttPublisher {
     fn publish(&self, topic: &Topic, payload: &str, retention: Retention) -> impl Future<Output = Result<(), PortError>> {
         ready(self.link.publish(&self.client, topic, payload, retention))
+    }
+}
+
+/// How the client reaches the broker: the system's OpenSSL checks the certificate, unless it is to accept any.
+fn transport(security: Security) -> Transport {
+    match security {
+        Security::VerifiedTls => Transport::tls_with_config(TlsConfiguration::Native),
+        Security::UnverifiedTls => {
+            let connector = TlsConnector::builder()
+                .danger_accept_invalid_certs(true)
+                .danger_accept_invalid_hostnames(true)
+                .build()
+                .expect("OpenSSL sets up a TLS connector");
+            Transport::tls_with_config(TlsConfiguration::NativeConnector(connector))
+        }
+        Security::PlainTcp => Transport::Tcp,
     }
 }
 
@@ -168,6 +185,41 @@ mod tests {
         assert_eq!(error.to_string(), "The broker cannot be reached (I/O: Connection refused (os error 111)).");
     }
 
+    #[test]
+    fn checks_the_certificate_with_tls_unless_told_to_accept_any() {
+        assert!(matches!(transport(Security::VerifiedTls), Transport::Tls(TlsConfiguration::Native)));
+        assert!(matches!(transport(Security::UnverifiedTls), Transport::Tls(TlsConfiguration::NativeConnector(_))));
+        assert!(matches!(transport(Security::PlainTcp), Transport::Tcp));
+    }
+
+    #[tokio::test]
+    async fn gives_the_reason_tls_failed() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port().to_string();
+        let broker = Broker {
+            host: BrokerHost::new("127.0.0.1".to_owned()).unwrap(),
+            port: BrokerPort::parse(&port).unwrap(),
+            credentials: None,
+            security: Security::VerifiedTls,
+        };
+        let publisher = MqttPublisher::connect(&broker, &DeviceAddress::new("AA:BB:CC:DD:EE:FF").unwrap());
+        // A server that answers the TLS handshake with what is not TLS.
+        let (mut stream, _) = tokio::time::timeout(Duration::from_secs(5), listener.accept()).await.expect("a connection").unwrap();
+        stream.write_all(b"not TLS at all\r\n\r\n").await.unwrap();
+        drop(stream);
+        let refused = async {
+            loop {
+                match publisher.publish(&topic(), "0.50", Retention::NotRetained).await {
+                    Err(error) if error.to_string() != "The bridge is not connected to the broker yet." => return error.to_string(),
+                    _ => tokio::time::sleep(Duration::from_millis(10)).await,
+                }
+            }
+        };
+        let reason = tokio::time::timeout(Duration::from_secs(5), refused).await.expect("the connection fails");
+        assert!(reason.starts_with("The broker cannot be reached (TLS: Native TLS error"), "{reason}");
+        publisher.disconnect().await;
+    }
+
     #[tokio::test]
     async fn never_sends_after_reconnecting_what_was_published_while_the_broker_was_out_of_reach() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -176,6 +228,7 @@ mod tests {
             host: BrokerHost::new("127.0.0.1".to_owned()).unwrap(),
             port: BrokerPort::parse(&port).unwrap(),
             credentials: None,
+            security: Security::PlainTcp,
         };
         let publisher = MqttPublisher::connect(&broker, &DeviceAddress::new("AA:BB:CC:DD:EE:FF").unwrap());
 

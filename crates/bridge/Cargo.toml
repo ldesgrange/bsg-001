@@ -14,7 +14,8 @@ workspace = true
 bsg-001-application.workspace = true
 bsg-001-bluetooth.workspace = true
 bsg-001-domain.workspace = true
-rumqttc.workspace = true
+# TLS through the system's OpenSSL.
+rumqttc = { workspace = true, features = ["use-native-tls"] }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "signal", "time"] }
 
 [dev-dependencies]

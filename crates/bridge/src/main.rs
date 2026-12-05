@@ -21,6 +21,9 @@ async fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    if let Some(warning) = configuration.warning() {
+        eprintln!("{warning}");
+    }
     let publisher = MqttPublisher::connect(&configuration.broker, &configuration.address);
     tokio::select! {
         () = bsg_001_bridge::run(&configuration.address, &BluetoothConnector, &publisher, &SystemClock, &TokioTimer, &StandardError) => {}

@@ -8,6 +8,29 @@ pub struct Broker {
     pub host: BrokerHost,
     pub port: BrokerPort,
     pub credentials: Option<Credentials>,
+    pub security: Security,
+}
+
+/// How the bridge protects its connection to the broker.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Security {
+    /// TLS, with a certificate the system trusts, made for the broker's host.
+    VerifiedTls,
+    /// TLS, with any certificate, even self-signed, expired or made for another host.
+    UnverifiedTls,
+    /// No TLS: the connection is not encrypted.
+    PlainTcp,
+}
+
+impl Security {
+    /// The port the broker listens on unless told otherwise.
+    #[must_use]
+    pub fn default_port(self) -> BrokerPort {
+        match self {
+            Self::VerifiedTls | Self::UnverifiedTls => BrokerPort::MQTT_OVER_TLS,
+            Self::PlainTcp => BrokerPort::MQTT,
+        }
+    }
 }
 
 /// The name or IP address of the broker's host: not empty, without spaces, and with an IPv6 address in brackets, such as `[::1]`.
@@ -38,6 +61,8 @@ pub struct BrokerPort(u16);
 impl BrokerPort {
     /// The port of MQTT without TLS.
     pub const MQTT: Self = Self(1883);
+    /// The port of MQTT over TLS.
+    pub const MQTT_OVER_TLS: Self = Self(8883);
 
     #[must_use]
     pub fn parse(port: &str) -> Option<Self> {
@@ -135,6 +160,13 @@ mod tests {
         for port in ["0", "65536", "-1", "mqtt", "", " 1883"] {
             assert_eq!(BrokerPort::parse(port), None, "{port:?}");
         }
+    }
+
+    #[test]
+    fn listens_on_8883_with_tls_and_1883_without() {
+        assert_eq!(Security::VerifiedTls.default_port().number(), 8883);
+        assert_eq!(Security::UnverifiedTls.default_port().number(), 8883);
+        assert_eq!(Security::PlainTcp.default_port().number(), 1883);
     }
 
     #[test]

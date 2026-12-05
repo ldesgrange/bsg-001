@@ -29,7 +29,7 @@ bsg-001-bluetooth = { path = "crates/bluetooth" }
 bsg-001-domain = { path = "crates/domain" }
 futures-util = "0.3.34"
 pulldown-cmark = "~0.13.6"
-# Without its default TLS, which the bridge does not use: it reaches the broker on the local network.
+# Without its default TLS, rustls: the bridge takes TLS from the system's OpenSSL instead.
 rumqttc = { version = "~0.25.1", default-features = false }
 serde_json = "~1.0"
 tokio = "~1"
