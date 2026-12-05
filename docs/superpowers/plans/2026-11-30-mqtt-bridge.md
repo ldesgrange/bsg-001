@@ -25,7 +25,7 @@ The bridge gets its own oaths and its own Varar harness inside the bridge crate,
 
 ### Reading once per device minute
 
-These rules are already settled in `RESEARCH.md` (sections "Both fields are built from one-minute bins" and "Polling once a minute without counting a bin twice or skipping one").
+These rules come from earlier protocol research: both dose fields are built from one-minute bins, and reading once a minute must neither count a bin twice nor skip one.
 
 - Both dose fields change only at the boundary of the device's uptime minute, so the bridge reads once per device minute.
 - Each wait is computed from the last reading: the time left to the next device minute plus a 3-second margin, so drift cannot build up.
@@ -38,7 +38,7 @@ These rules are already settled in `RESEARCH.md` (sections "Both fields are buil
 
 ### What is valid after a start
 
-These rules follow from `RESEARCH.md` ("The pulse counter is not cleared when a session starts").
+These rules follow from earlier protocol research, which found that the pulse counter is not cleared when a session starts.
 
 - The pulse counter builds up only while the device is stopped, and the first minute after a start holds all of it.
 - After the bridge starts a stopped device, or detects a new session, it drops the first one-minute value and holds back the ten-minute average for ten minutes, until that minute has left it.
@@ -120,10 +120,10 @@ These rules follow from `RESEARCH.md` ("The pulse counter is not cleared when a 
 
 ## Task 1: Confirm restart detection and connection effects on hardware
 
-**Inputs:** `RESEARCH.md` and `specs/reading.md`.
+**Inputs:** earlier protocol research and `specs/reading.md`.
 
 1. With explicit hardware opt-in, stop and restart the device and cut its power while nothing is reading, then check that the device-minute rules above detect each new session.
-2. With explicit hardware opt-in, compare the background pulse rate over several hours with a connection held open and with a connection per reading, since `RESEARCH.md` leaves open whether Bluetooth activity causes false pulses.
+2. With explicit hardware opt-in, compare the background pulse rate over several hours with a connection held open and with a connection per reading, since earlier research left open whether Bluetooth activity causes false pulses.
    At about 8 counts per hour, only a large difference is meaningful, so choose the duration from the rate and state the uncertainty.
 3. Record verified findings and uncertainty in `specs/` as prose until they can be expressed as executable behaviour.
 
