@@ -70,14 +70,18 @@ jobs:
       # It is written only when the specifications ran, whether they passed or not.
       - name: Write the manual with the results of its examples
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome != 'skipped' }}
-        run: mise run specs-report
+        run: |
+          mise run specs-report
+          mkdir -p target/pages
+          cp .github/pages/index.html target/pages/index.html
+          cp -r target/specs-report target/pages/manual
 
       # The bridge's specifications are published with the manual, under bridge/, failures included.
       - name: Write the bridge's specifications with the results of their examples
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome != 'skipped' && steps.bridge-specs.outcome != 'skipped' }}
         run: |
           mise run bridge-specs-report
-          cp -r target/bridge-specs-report target/specs-report/bridge
+          cp -r target/bridge-specs-report target/pages/bridge
 
       # The coverage report runs the tests and the specifications of both clients again, instrumented, so it is written on main only, and only when they all pass.
       # It is published with the manual, under coverage/.
@@ -85,13 +89,13 @@ jobs:
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome == 'success' && steps.bridge-specs.outcome == 'success' }}
         run: |
           mise run coverage
-          cp -r target/coverage/html target/specs-report/coverage
+          cp -r target/coverage/html target/pages/coverage
 
       - name: Upload the manual for GitHub Pages
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome != 'skipped' }}
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: target/specs-report
+          path: target/pages
 
       - name: Audit the dependencies
         run: mise run audit
