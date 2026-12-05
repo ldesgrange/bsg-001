@@ -1,12 +1,16 @@
 {
   "version": 2,
   "oaths": {
+    "specs/broker.md": {
+      "sourceHash": "fnv1a:35c3c47c",
+      "examples": []
+    },
     "specs/gladys.md": {
       "sourceHash": "fnv1a:549fd540",
       "examples": []
     },
     "specs/index.md": {
-      "sourceHash": "fnv1a:bab99e39",
+      "sourceHash": "fnv1a:c6a9c326",
       "examples": []
     },
     "specs/publishing.md": {
