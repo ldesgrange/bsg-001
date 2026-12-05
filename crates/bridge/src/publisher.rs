@@ -10,8 +10,17 @@ use bsg_001_application::PortError;
 
 /// Sends messages to the broker.
 pub trait Publisher {
-    /// Publish `payload` on `topic`, failing when the broker cannot be reached.
-    fn publish(&self, topic: &Topic, payload: &str) -> impl Future<Output = Result<(), PortError>>;
+    /// Publish `payload` on `topic`, kept by the broker for later subscribers or not, failing when the broker cannot be reached.
+    fn publish(&self, topic: &Topic, payload: &str, retention: Retention) -> impl Future<Output = Result<(), PortError>>;
+}
+
+/// Whether the broker keeps a message, to hand it to whoever subscribes to its topic later.
+///
+/// A retained message replaces the one retained before on its topic, and an empty one removes it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Retention {
+    Retained,
+    NotRetained,
 }
 
 /// The name of a topic the bridge publishes on.

@@ -4,7 +4,7 @@ use std::pin::pin;
 use std::time::Duration;
 
 use bsg_001_application::{Clock, Timer};
-use bsg_001_bridge::{Publisher, Topic};
+use bsg_001_bridge::{Publisher, Retention, Topic};
 
 #[path = "support/fakes.rs"]
 mod fakes;
@@ -22,7 +22,7 @@ async fn tick(clock: &FakeClock, publisher: &FakePublisher) {
     let topic = Topic::new("tick").unwrap();
     loop {
         clock.wait(Duration::from_secs(59)).await;
-        let _ = publisher.publish(&topic, &time(clock)).await;
+        let _ = publisher.publish(&topic, &time(clock), Retention::NotRetained).await;
     }
 }
 

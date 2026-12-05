@@ -12,7 +12,7 @@ use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
 use bsg_001_application::{Clock, DeviceConnector, DeviceTransport, PortError, Timer};
-use bsg_001_bridge::{Log, Publisher, Topic};
+use bsg_001_bridge::{Log, Publisher, Retention, Topic};
 use bsg_001_domain::DeviceAddress;
 use bsg_001_domain::logging::ClockTime;
 use bsg_001_domain::protocol::Opcode;
@@ -81,6 +81,7 @@ pub struct Published {
     pub elapsed: Duration,
     pub topic: Topic,
     pub payload: String,
+    pub retention: Retention,
 }
 
 /// Stands in for the broker: it keeps what the bridge publishes, and when, while it can be reached, and refuses it otherwise.
@@ -114,7 +115,7 @@ impl FakePublisher {
 }
 
 impl Publisher for FakePublisher {
-    async fn publish(&self, topic: &Topic, payload: &str) -> Result<(), PortError> {
+    async fn publish(&self, topic: &Topic, payload: &str, retention: Retention) -> Result<(), PortError> {
         if !self.reachable.get() {
             return Err("The broker cannot be reached.".into());
         }
@@ -123,6 +124,7 @@ impl Publisher for FakePublisher {
             elapsed: self.clock.elapsed(),
             topic: topic.clone(),
             payload: payload.to_owned(),
+            retention,
         });
         Ok(())
     }

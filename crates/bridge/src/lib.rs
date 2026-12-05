@@ -7,7 +7,7 @@ mod publisher;
 mod startup;
 
 pub use log::Log;
-pub use publisher::{InvalidTopic, Publisher, Topic};
+pub use publisher::{InvalidTopic, Publisher, Retention, Topic};
 
 use bsg_001_application::follow::Tracking;
 use bsg_001_application::{Attempts, Clock, DeviceConnector, DeviceTransport, Timer};

@@ -4,7 +4,7 @@
 
 use bsg_001_domain::reading::DoseRate;
 
-use crate::{Publisher, Topic};
+use crate::{Publisher, Retention, Topic};
 
 /// Where the ten-minute average dose rate and the one-minute dose rate are published.
 const TEN_MINUTE_AVERAGE: &str = "bsg-001/ten-minute-average";
@@ -16,7 +16,7 @@ pub(crate) async fn publish_minute(publisher: &impl Publisher, average: Option<D
         if let Some(value) = value {
             let topic = Topic::new(topic).expect("a valid topic name");
             // Losing the broker is not handled yet: a value it does not take is dropped, never sent late.
-            let _ = publisher.publish(&topic, &value.to_string()).await;
+            let _ = publisher.publish(&topic, &value.to_string(), Retention::NotRetained).await;
         }
     }
 }
