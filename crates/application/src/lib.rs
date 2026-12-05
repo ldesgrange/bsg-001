@@ -10,6 +10,7 @@ mod discover;
 mod error;
 pub mod follow;
 pub mod logging;
+pub mod name;
 mod ports;
 mod query;
 pub mod read;
