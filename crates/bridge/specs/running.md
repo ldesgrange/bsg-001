@@ -56,7 +56,10 @@ A broker whose certificate a private CA signed is trusted with `-v /path/to/ca.c
 
 Give the bridge a restart policy.
 It recovers by itself from a device or a broker out of reach, but a panic ends it with exit code 101, and only its service manager starts it again.
-`podman stop` or `docker stop` sends it SIGTERM: it logs `Stopping.`, disconnects from the broker, and ends with exit code 0.
+`podman stop` or `docker stop` sends it SIGTERM: it logs `Stopping.`, disconnects from the device, then from the broker, and ends with exit code 0, as [stopping the bridge](startup.md#stopping-the-bridge) shows.
+A device left connected does not advertise, so the app cannot find it until the link drops.
+Disconnecting from a device that does not answer can take up to 10 seconds, which is also the default time Podman and Docker give a container before they kill it.
+Give the bridge more time to stop: `--stop-timeout 15` on `podman run` or `docker run`, `-t 15` on `podman stop` or `docker stop`, or `stop_grace_period: 15s` in a Compose file.
 A configuration error ends it with exit code 1, and the restart policies above then start it again and again, logging the same error each time.
 Check the logs after the first start, with `podman logs bsg-001-bridge` or `docker logs bsg-001-bridge`.
 

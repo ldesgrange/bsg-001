@@ -2,7 +2,7 @@
 //!
 //! Varar gives each file of step definitions a world of its own, so every step that reads or changes the world is registered in this file.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::pin::Pin;
 use std::rc::Rc;
 use std::time::Duration;
@@ -32,6 +32,10 @@ pub(crate) struct World {
     publisher: Option<FakePublisher>,
     connector: Option<FakeConnector>,
     log: FakeLog,
+    /// When the bridge is asked to stop, from the start, if it is.
+    stop_at: Option<Duration>,
+    /// When the bridge ended, from the start, once it has.
+    ended: Rc<Cell<Option<Duration>>>,
     bridge: Option<Running>,
 }
 
@@ -61,7 +65,19 @@ impl World {
     fn bridge(&mut self) -> Result<Running, HandlerError> {
         let address = self.device()?.address().clone();
         let (connector, publisher, clock, log) = (self.connector(), self.publisher(), self.clock.clone(), self.log.clone());
-        let start = move || -> Running { Rc::new(RefCell::new(Box::pin(async move { run(&address, &connector, &publisher, &clock, &clock, &log).await }))) };
+        let (stop_at, ended) = (self.stop_at, self.ended.clone());
+        let start = move || -> Running {
+            Rc::new(RefCell::new(Box::pin(async move {
+                let stop = async {
+                    match stop_at {
+                        Some(at) => clock.reach(at).await,
+                        None => std::future::pending().await,
+                    }
+                };
+                run(&address, &connector, &publisher, &clock, &clock, &log, stop).await;
+                ended.set(Some(clock.elapsed()));
+            })))
+        };
         Ok(self.bridge.get_or_insert_with(start).clone())
     }
 }
@@ -210,6 +226,13 @@ pub(crate) fn steps(steps: &mut Steps<World>) {
         assert_eq!(world.connector().attempts().len(), 1, "the bridge connected once");
         Ok(())
     });
+    steps.stimulus("The bridge is asked to stop at {time}.", |mut world: World, at: i64| {
+        world.stop_at = Some(time(at)?);
+        Ok(world)
+    });
+    steps.sensor("The bridge ends at {time}.", |world: World, _at: i64| {
+        Ok(world.ended.get().map_or(-1, |ended| i64::try_from(ended.as_secs()).unwrap_or(i64::MAX)))
+    });
     steps.sensor("The bridge logs:", |world: World, _expected: String| {
         // A block of text ends with a line break.
         Ok(world.log.lines().iter().map(|line| line.clone() + "\n").collect::<String>())
@@ -280,6 +303,10 @@ fn device_steps(steps: &mut Steps<World>) {
         world.device()?.restart_at(time(at)?);
         Ok(world)
     });
+    steps.sensor("The bridge disconnects from the device at {time}.", |world: World, _at: i64| {
+        let last = world.device()?.disconnections().last().copied();
+        Ok(last.map_or(-1, |at| i64::try_from(at.as_secs()).unwrap_or(i64::MAX)))
+    });
     steps.sensor("The bridge neither stops nor starts the device.", |world: World| {
         assert_eq!(world.device()?.carried_out(), [], "the device carried out no command");
         Ok(())
@@ -344,6 +371,10 @@ fn fault_steps(steps: &mut Steps<World>) {
     );
     steps.stimulus("The first {word} command it is sent gets no answer.", |world: World, name: String| {
         world.device()?.leave_unanswered_next(command(&name)?);
+        Ok(world)
+    });
+    steps.stimulus("It does not answer when the bridge disconnects.", |world: World| {
+        world.device()?.leave_unanswered_next_disconnection();
         Ok(world)
     });
     steps.stimulus("The first query of its name gets no answer.", |world: World| {

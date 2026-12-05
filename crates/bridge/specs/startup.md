@@ -279,3 +279,33 @@ Started measuring without recording.
 ```
 
 The first message reaches the broker at 0:05.
+
+## Stopping the bridge
+
+When the bridge is asked to stop, it logs it, disconnects from the device, then from the broker, and ends.
+A device left connected does not advertise, so the app could not find it until the computer's Bluetooth drops the link.
+The disconnection has the 10 seconds of any exchange with the device, so the bridge ends within about 10 seconds even when the device does not answer it.
+
+### A stop between two readings
+
+A BSG-001 at address "AA:BB:CC:DD:EE:FF" is nearby.
+It measures without recording.
+The bridge is asked to stop at 1:30.
+The bridge runs for 2 minutes.
+The bridge disconnects from the device at 1:30.
+The bridge ends at 1:30.
+The bridge logs:
+
+```text
+The device already measures without recording.
+Stopping.
+```
+
+### A device that does not answer the disconnection
+
+A BSG-001 at address "AA:BB:CC:DD:EE:FF" is nearby.
+It measures without recording.
+It does not answer when the bridge disconnects.
+The bridge is asked to stop at 1:30.
+The bridge runs for 2 minutes.
+The bridge ends at 1:40.

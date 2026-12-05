@@ -220,11 +220,11 @@
       ]
     },
     "specs/running.md": {
-      "sourceHash": "fnv1a:0daa015d",
+      "sourceHash": "fnv1a:0007d4a0",
       "examples": []
     },
     "specs/startup.md": {
-      "sourceHash": "fnv1a:92b379b1",
+      "sourceHash": "fnv1a:c314b3dd",
       "examples": [
         {
           "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It measures without recording. The bridge runs for 2 minutes. The bridge neither stops nor starts the device. The device measures without recording, and holds no records. The bridge logs:",
@@ -321,6 +321,14 @@
         {
           "name": "The first message reaches the broker at 0:05",
           "line": 281
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It measures without recording. The bridge is asked to stop at 1:30. The bridge runs for 2 minutes. The bridge disconnects from the device at 1:30. The bridge ends at 1:30. The bridge logs:",
+          "line": 291
+        },
+        {
+          "name": "A BSG-001 at address \"AA:BB:CC:DD:EE:FF\" is nearby. It measures without recording. It does not answer when the bridge disconnects. The bridge is asked to stop at 1:30. The bridge runs for 2 minutes. The bridge ends at 1:40",
+          "line": 306
         }
       ]
     }

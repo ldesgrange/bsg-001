@@ -53,6 +53,21 @@ impl FakeClock {
     }
 }
 
+impl FakeClock {
+    /// End once the clock has reached `at` from the start.
+    pub async fn reach(&self, at: Duration) {
+        poll_fn(|_| {
+            if self.elapsed.get() >= at {
+                Poll::Ready(())
+            } else {
+                self.due.borrow_mut().push(at);
+                Poll::Pending
+            }
+        })
+        .await;
+    }
+}
+
 impl Clock for FakeClock {
     fn now(&self) -> Option<ClockTime> {
         ClockTime::from_unix_seconds(START_UNIX_SECONDS + self.elapsed.get().as_secs())
@@ -196,6 +211,10 @@ struct DeviceState {
     renames: Vec<(Duration, Vec<u8>)>,
     /// How many of the next queries of its name the device never answers.
     unanswered_name_queries: u32,
+    /// How many of the next disconnections the device never answers.
+    unanswered_disconnections: u32,
+    /// When the bridge disconnected from the device, from the start.
+    disconnections: Vec<Duration>,
 }
 
 impl DeviceState {
@@ -278,6 +297,15 @@ impl FakeDevice {
 
     pub fn rename_at(&self, at: Duration, name: &str) {
         self.state.borrow_mut().renames.push((at, encode_text(name).expect("a name made of ASCII characters")));
+    }
+
+    pub fn leave_unanswered_next_disconnection(&self) {
+        self.state.borrow_mut().unanswered_disconnections += 1;
+    }
+
+    /// When the bridge disconnected from the device, from the start.
+    pub fn disconnections(&self) -> Vec<Duration> {
+        self.state.borrow().disconnections.clone()
     }
 
     pub fn leave_unanswered_next_name_query(&self) {
@@ -506,6 +534,18 @@ impl DeviceTransport for FakeDevice {
     }
 
     async fn disconnect(&mut self) -> Result<(), PortError> {
+        let unanswered = {
+            let mut state = self.state.borrow_mut();
+            state.disconnections.push(self.clock.elapsed());
+            let unanswered = state.unanswered_disconnections > 0;
+            if unanswered {
+                state.unanswered_disconnections -= 1;
+            }
+            unanswered
+        };
+        if unanswered {
+            std::future::pending::<()>().await;
+        }
         Ok(())
     }
 }

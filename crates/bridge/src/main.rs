@@ -1,4 +1,4 @@
-//! The bridge's entry point: it reads its configuration from the environment, then runs until it is stopped.
+//! The bridge's entry point: it reads its configuration from the environment, then runs until it is stopped, and disconnects from the broker last.
 
 use std::process::ExitCode;
 
@@ -25,10 +25,16 @@ async fn main() -> ExitCode {
         eprintln!("{warning}");
     }
     let publisher = MqttPublisher::connect(&configuration.broker, &configuration.address);
-    tokio::select! {
-        () = bsg_001_bridge::run(&configuration.address, &BluetoothConnector, &publisher, &SystemClock, &TokioTimer, &StandardError) => {}
-        () = stopped() => eprintln!("Stopping."),
-    }
+    bsg_001_bridge::run(
+        &configuration.address,
+        &BluetoothConnector,
+        &publisher,
+        &SystemClock,
+        &TokioTimer,
+        &StandardError,
+        stopped(),
+    )
+    .await;
     publisher.disconnect().await;
     ExitCode::SUCCESS
 }
