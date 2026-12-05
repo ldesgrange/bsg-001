@@ -99,6 +99,15 @@ impl BatteryLevel {
         };
         Self(Charge::Percentage(percentage))
     }
+
+    /// The charge as a percentage, or none on USB power, which has no charge level.
+    #[must_use]
+    pub fn percentage(self) -> Option<u8> {
+        match self.0 {
+            Charge::UsbPowered => None,
+            Charge::Percentage(percentage) => Some(percentage),
+        }
+    }
 }
 
 impl Display for BatteryLevel {

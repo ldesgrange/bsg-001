@@ -51,6 +51,12 @@ fn rejects_an_unknown_status_and_a_truncated_reading() {
 }
 
 #[test]
+fn gives_the_charge_as_a_percentage_except_on_usb_power() {
+    assert_eq!(BatteryLevel::from_sensor(198).percentage(), Some(40));
+    assert_eq!(BatteryLevel::from_sensor(99).percentage(), None);
+}
+
+#[test]
 fn maps_the_battery_sensor_to_the_levels_the_vendor_shows_or_usb_power() {
     for (sensor, level) in [
         (u16::MAX, "100%"),
