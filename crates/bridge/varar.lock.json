@@ -10,7 +10,7 @@
       "examples": []
     },
     "specs/index.md": {
-      "sourceHash": "fnv1a:c6a9c326",
+      "sourceHash": "fnv1a:254e4b07",
       "examples": []
     },
     "specs/publishing.md": {
@@ -206,6 +206,10 @@
           "line": 324
         }
       ]
+    },
+    "specs/running.md": {
+      "sourceHash": "fnv1a:7eb09338",
+      "examples": []
     },
     "specs/startup.md": {
       "sourceHash": "fnv1a:92b379b1",
