@@ -14,7 +14,7 @@ pub use publisher::{InvalidTopic, Publisher, Retention, Topic};
 use bsg_001_application::follow::Tracking;
 use std::pin::{Pin, pin};
 
-use bsg_001_application::{Attempts, Clock, DeviceConnector, DeviceTransport, TimeLimited, Timer};
+use bsg_001_application::{Attempts, Clock, DeviceConnector, DeviceTransport, OperationError, TimeLimited, Timer, connect_in_time};
 use bsg_001_domain::DeviceAddress;
 use follow::Interruption;
 use stop::unless_stopped;
@@ -45,7 +45,7 @@ pub async fn run<C: DeviceConnector, W: Timer>(
 
 /// Follow the device until `stop` ends, and give the connection to it then, if there is one.
 ///
-/// A connection being made when the bridge is asked to stop is dropped as it stands.
+/// A connection being made when the bridge is asked to stop is dropped as it stands; once made, it is given whatever the bridge was doing over it.
 async fn follow_until_stopped<'timer, C: DeviceConnector, W: Timer>(
     address: &DeviceAddress,
     connector: &C,
@@ -59,31 +59,44 @@ async fn follow_until_stopped<'timer, C: DeviceConnector, W: Timer>(
     let mut tracking = Tracking::default();
     let mut publication = published::Publication::new(address, publisher, log);
     loop {
-        let (mut device, prepared, label) = unless_stopped(stop.as_mut(), startup::prepare_device(address, connector, clock, timer, log, &mut attempts)).await?;
-        publication.name_after(label.as_ref());
-        tracking.after(prepared);
-        let error = loop {
-            let followed = unless_stopped(
-                stop.as_mut(),
-                follow::follow_device(&mut device, &mut tracking, &mut attempts, &publication, clock, timer, log),
-            )
-            .await;
-            let Some(interruption) = followed else { return Some(device) };
-            match interruption {
-                Interruption::Lost(error) => break error,
-                // The bridge does not defer to changes made to the device: it puts it back into service over the same connection.
-                Interruption::OutOfService => {
-                    let put_back = unless_stopped(stop.as_mut(), startup::put_back_into_service(&mut device, clock, log, &mut attempts)).await;
-                    match put_back {
+        let error = match unless_stopped(stop.as_mut(), connect_in_time(connector, address, timer)).await? {
+            Err(error) => OperationError::from(error),
+            Ok(mut device) => {
+                let error = 'connected: {
+                    let prepared = unless_stopped(stop.as_mut(), startup::prepare_device(&mut device, clock, log, &mut attempts)).await;
+                    let (prepared, label) = match prepared {
                         None => return Some(device),
-                        Some(Ok(prepared)) => tracking.after(prepared),
-                        Some(Err(error)) => break error,
+                        Some(Ok(prepared)) => prepared,
+                        Some(Err(error)) => break 'connected error,
+                    };
+                    publication.name_after(label.as_ref());
+                    tracking.after(prepared);
+                    loop {
+                        let followed = unless_stopped(
+                            stop.as_mut(),
+                            follow::follow_device(&mut device, &mut tracking, &mut attempts, &publication, clock, timer, log),
+                        )
+                        .await;
+                        let Some(interruption) = followed else { return Some(device) };
+                        match interruption {
+                            Interruption::Lost(error) => break 'connected error,
+                            // The bridge does not defer to changes made to the device: it puts it back into service over the same connection.
+                            Interruption::OutOfService => {
+                                let put_back = unless_stopped(stop.as_mut(), startup::put_back_into_service(&mut device, clock, log, &mut attempts)).await;
+                                match put_back {
+                                    None => return Some(device),
+                                    Some(Ok(prepared)) => tracking.after(prepared),
+                                    Some(Err(error)) => break 'connected error,
+                                }
+                            }
+                        }
                     }
-                }
+                };
+                // The connection is taken as lost, and a new one is made, so a failure to end this one changes nothing.
+                let _ = device.disconnect().await;
+                error
             }
         };
-        // The connection is taken as lost, and a new one is made, so a failure to end this one changes nothing.
-        let _ = device.disconnect().await;
         unless_stopped(stop.as_mut(), startup::retry_after(&error, &mut attempts, timer, log)).await?;
     }
 }

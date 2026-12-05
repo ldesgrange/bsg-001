@@ -285,6 +285,7 @@ The first message reaches the broker at 0:05.
 When the bridge is asked to stop, it logs it, disconnects from the device, then from the broker, and ends.
 A device left connected does not advertise, so the app could not find it until the computer's Bluetooth drops the link.
 The disconnection has the 10 seconds of any exchange with the device, so the bridge ends within about 10 seconds even when the device does not answer it.
+It disconnects whatever it was doing over the connection, even while it puts the device into measuring without recording.
 
 ### A stop between two readings
 
@@ -309,3 +310,20 @@ It does not answer when the bridge disconnects.
 The bridge is asked to stop at 1:30.
 The bridge runs for 2 minutes.
 The bridge ends at 1:40.
+
+### A stop while the device is being started
+
+The bridge does not wait for the start to be answered before it disconnects.
+
+A BSG-001 at address "AA:BB:CC:DD:EE:FF" is nearby.
+It is stopped.
+The first start command it is sent gets no answer.
+The bridge is asked to stop at 0:05.
+The bridge runs for 2 minutes.
+The bridge disconnects from the device at 0:05.
+The bridge ends at 0:05.
+The bridge logs:
+
+```text
+Stopping.
+```
