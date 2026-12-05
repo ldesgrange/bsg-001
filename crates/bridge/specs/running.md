@@ -39,10 +39,12 @@ podman run --detach --name bsg-001-bridge --restart on-failure \
 Without those two options, the bridge cannot talk to BlueZ: it logs that it did not receive a reply, and tries again forever.
 Rootless Podman does not start the container again after the host reboots, unless the user service `podman-restart.service` is enabled or the container runs under systemd, through Quadlet for instance.
 
-With rootful Docker, the image's own unprivileged user should be enough, though it is untested:
+With rootful Docker, the bridge must run as a user the host knows, such as `nobody` (65534 on Debian), since D-Bus disconnects a client whose user the host does not know.
+The image's own user, 65532, is no user on most hosts: the bridge then logs that it did not receive a reply, and tries again forever.
 
 ```bash
 docker run --detach --name bsg-001-bridge --restart unless-stopped \
+  --user 65534:65534 \
   -v /run/dbus/system_bus_socket:/run/dbus/system_bus_socket \
   -e BSG_001_ADDRESS=AA:BB:CC:DD:EE:FF \
   -e BSG_001_MQTT_HOST=broker.example \
@@ -60,6 +62,7 @@ With Docker Compose, the same container is described in a `compose.yaml`:
 services:
   bsg-001-bridge:
     image: ghcr.io/ldesgrange/bsg-001-bridge:0.0.2
+    user: "65534:65534"
     restart: unless-stopped
     stop_grace_period: 15s
     volumes:
@@ -95,7 +98,8 @@ Check the logs after the first start, with `podman logs bsg-001-bridge` or `dock
 | the user inside the container is the host user, with `--userns=keep-id --user <uid>:<gid>` under rootless Podman | verified |
 | no device node, privilege, capability or host network for Bluetooth | verified |
 | a private CA given with `SSL_CERT_FILE` | verified |
-| the image's default user, 65532, under rootful Docker or Podman | inferred, not tested: no Docker daemon was at hand |
+| the image's default user, 65532, under rootful Docker | fails on a host where 65532 is no user: D-Bus disconnects it, as a BlueZ call made from the host as that user shows |
+| a host user, `nobody` (65534), under rootful Docker | a BlueZ call made from the host as that user succeeds; the bridge running as it is not yet verified |
 | `--group-add <gid of the host's bluetooth group>` on a host whose D-Bus policy lets only that group talk to BlueZ | inferred, not tested: Debian lets any user talk to BlueZ |
 
 ## Topics and discovery
