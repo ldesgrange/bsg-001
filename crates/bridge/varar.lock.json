@@ -6,7 +6,7 @@
       "examples": []
     },
     "specs/gladys.md": {
-      "sourceHash": "fnv1a:549fd540",
+      "sourceHash": "fnv1a:2f71eb8a",
       "examples": []
     },
     "specs/index.md": {
@@ -14,7 +14,7 @@
       "examples": []
     },
     "specs/publishing.md": {
-      "sourceHash": "fnv1a:7e576229",
+      "sourceHash": "fnv1a:c703d314",
       "examples": [
         {
           "name": "[A device on its cells, measuring for half an hour](#a-device-on-its-cells-measuring-for-half-an-hour)",
