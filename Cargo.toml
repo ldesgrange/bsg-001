@@ -35,7 +35,7 @@ serde_json = "~1.0"
 tokio = "~1"
 varar = "~0.8"
 varar-cargotest = "~0.8"
-varar-config = "~0.8"
+varar-config = "~0.9"
 varar-core = "~0.8"
 varar-runner = "~0.8"
 
