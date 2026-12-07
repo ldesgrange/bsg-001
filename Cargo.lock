@@ -131,7 +131,7 @@ dependencies = [
  "varar",
  "varar-cargotest",
  "varar-config",
- "varar-core",
+ "varar-core 0.8.1",
  "varar-runner",
 ]
 
@@ -169,7 +169,7 @@ dependencies = [
  "varar",
  "varar-cargotest",
  "varar-config",
- "varar-core",
+ "varar-core 0.8.1",
  "varar-runner",
 ]
 
@@ -1364,11 +1364,11 @@ dependencies = [
 
 [[package]]
 name = "varar"
-version = "0.8.1"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c8928a21aa83ea15830f27131624cac84ce4783c048793d67b36ad54c5802b62"
+checksum = "d1e7bc4d7a362ea9c434ff26171b2de60e7ef1b7427a25199ff0a3839d2b3a62"
 dependencies = [
- "varar-core",
+ "varar-core 0.9.1",
 ]
 
 [[package]]
@@ -1379,7 +1379,7 @@ checksum = "a3af8b85373d461d17b2bb9e72d98f01e80a3662b387e1879bc21bb315a077a1"
 dependencies = [
  "libtest-mimic",
  "varar-config",
- "varar-core",
+ "varar-core 0.8.1",
  "varar-runner",
 ]
 
@@ -1403,6 +1403,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "varar-core"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0630d04a03415284731b97f5c5beed38cdc288976990879c491a197fdd1ff68b"
+dependencies = [
+ "cucumber-expressions",
+ "regex",
+]
+
+[[package]]
 name = "varar-runner"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1410,7 +1420,7 @@ checksum = "05e268aa1f1331c720ba4242c59d7f125c0644df32ef4084238b8918757e0adb"
 dependencies = [
  "regex",
  "varar-config",
- "varar-core",
+ "varar-core 0.8.1",
 ]
 
 [[package]]

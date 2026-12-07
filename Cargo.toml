@@ -33,7 +33,7 @@ pulldown-cmark = "~0.13.6"
 rumqttc = { version = "~0.25.1", default-features = false }
 serde_json = "~1.0"
 tokio = "~1"
-varar = "~0.8"
+varar = "~0.9"
 varar-cargotest = "~0.8"
 varar-config = "~0.8"
 varar-core = "~0.8"
