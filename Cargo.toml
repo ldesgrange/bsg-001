@@ -36,7 +36,7 @@ tokio = "~1"
 varar = "~0.8"
 varar-cargotest = "~0.8"
 varar-config = "~0.8"
-varar-core = "~0.8"
+varar-core = "~0.9"
 varar-runner = "~0.8"
 
 # Dependencies are built optimised even in debug builds: Varar matches the steps of the oaths with regular expressions, which are very slow unoptimised.
