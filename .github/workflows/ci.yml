@@ -74,14 +74,14 @@ jobs:
           mise run specs-report
           mkdir -p target/pages
           cp .github/pages/index.html target/pages/index.html
-          cp -r target/specs-report target/pages/manual
+          cp -R target/specs-report target/pages/manual
 
       # The bridge's specifications are published with the manual, under bridge/, failures included.
       - name: Write the bridge's specifications with the results of their examples
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome != 'skipped' && steps.bridge-specs.outcome != 'skipped' }}
         run: |
           mise run bridge-specs-report
-          cp -r target/bridge-specs-report target/pages/bridge
+          cp -R target/bridge-specs-report target/pages/bridge
 
       # The coverage report runs the tests and the specifications of both clients again, instrumented, so it is written on main only, and only when they all pass.
       # It is published with the manual, under coverage/.
@@ -89,7 +89,7 @@ jobs:
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome == 'success' && steps.bridge-specs.outcome == 'success' }}
         run: |
           mise run coverage
-          cp -r target/coverage/html target/pages/coverage
+          cp -R target/coverage/html target/pages/coverage
 
       - name: Upload the manual for GitHub Pages
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome != 'skipped' }}
