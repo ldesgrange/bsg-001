@@ -68,9 +68,11 @@ jobs:
 
       # On main, the manual is published with the results of the run above, failures included.
       # It is written only when the specifications ran, whether they passed or not.
+      # The Cargo cache restores target/, pages and reports of an earlier run included: they are removed first, so that each copy below lands at its own path instead of nesting in the old one, and nothing stale is published.
       - name: Write the manual with the results of its examples
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.specs.outcome != 'skipped' }}
         run: |
+          rm -rf target/pages target/specs-report target/bridge-specs-report
           mise run specs-report
           mkdir -p target/pages
           cp .github/pages/index.html target/pages/index.html
