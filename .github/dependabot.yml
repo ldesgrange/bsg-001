@@ -12,6 +12,9 @@ updates:
     cooldown:
       default-days: 3
     groups:
+      # Varar crates are released together, including Cargo major updates.
+      varar:
+        patterns: ["varar", "varar-*"]
       # Minor and patch releases arrive in one pull request; a major release gets its own.
       cargo-minor-and-patch:
         update-types: [minor, patch]
