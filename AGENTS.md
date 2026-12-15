@@ -50,7 +50,7 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
   `mise run specs-e2e-real` is an explicit hardware opt-in: it runs the oaths a real BSG-001 nearby can reproduce, using the real Bluetooth adapters.
   Bindings must skip the examples a real device cannot reproduce, and an example that changes a real device must put its state back afterwards.
 - The bridge has oaths of its own, apart from the command line's, so neither suite runs the other's examples.
-  They are in `crates/bridge/specs/`, with their bindings in `crates/bridge/tests/oaths/`, their fakes in `crates/bridge/tests/support/fakes.rs`, and their own `varar.config.json` and `varar.lock.json` in `crates/bridge/`.
+  They are in `crates/bridge/specs/`, with their bindings in `crates/bridge/tests/oaths/`, their fakes in `crates/bridge/tests/support/fakes.rs`, and their own `varar.config.json` and `varar.lock` in `crates/bridge/`.
   Varar reads the configuration and the lock file from the directory its runner is given, so the root files cover only the command line's oaths in `specs/`.
   The bridge's oaths are end-to-end only: each example runs the bridge in-process against fake Bluetooth, a fake broker and a fake clock, and describes only what the bridge does to the device and what reaches the broker, never protocol frames.
   The harness moves the fake clock from one wait to the next instead of waiting, so an example spanning minutes runs at once.
@@ -70,7 +70,7 @@ If you cannot satisfy the oath, surface the disagreement instead of changing the
 - Pin every GitHub Action in `.github/workflows/` to a commit, with its release as a comment, and apply the same three-day cooldown to new releases.
 - Dependabot proposes updates of the crates and of the GitHub Actions, with the same cooldown.
   It cannot read `mise.toml`, so the tools pinned there are updated by hand.
-- Commit `varar.lock.json` with intentional oath changes.
+- Commit `varar.lock` with intentional oath changes.
   Never accept drift with `VARAR_UPDATE=1` without reviewing the behavioral change.
 
 ## Architecture and testing

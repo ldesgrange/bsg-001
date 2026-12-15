@@ -93,12 +93,12 @@ So are the examples of a device in another state than the real one: measuring or
 Run the oaths again once the device is in the other state, for example after a run has recorded for twenty minutes, to cover them.
 The rename examples do rename the device, and each is followed by a second rename that puts back the name the device advertised.
 
-Every clean run of the oaths rewrites `varar.lock.json`: it records a hash of each oath and the line of each of its examples.
-Any change to an oath, even to its prose, changes the lockfile, so commit the lockfile with the oath:
+Every clean run of the oaths rewrites `varar.lock`: it records the text of each example of each oath.
+A change to an example changes the lockfile, so commit the lockfile with the oath:
 
 ```bash
 mise run specs-e2e
-git diff -- varar.lock.json
+git diff -- varar.lock
 ```
 
 A run fails with drift, and leaves the lockfile as it was, when a paragraph that was an example no longer matches any step.
@@ -106,7 +106,7 @@ Fix the step so it matches again; only if the paragraph is meant to become prose
 
 ```bash
 VARAR_UPDATE=1 mise run specs-e2e
-git diff -- varar.lock.json
+git diff -- varar.lock
 mise run specs-e2e
 ```
 

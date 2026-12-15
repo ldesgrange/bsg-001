@@ -128,7 +128,7 @@ struct Results {
 
 /// The results varar wrote for an oath in `.varar/`, when there are any.
 fn read_results(root: &Path, oath_path: &str) -> Option<Results> {
-    let text = std::fs::read_to_string(varar_runner::results::result_file_path(root, oath_path)).ok()?;
+    let text = std::fs::read_to_string(varar_runner::results::result_file_path(root, oath_path, None)).ok()?;
     let json: serde_json::Value = serde_json::from_str(&text).ok()?;
     let string = |value: &serde_json::Value, key: &str| value.get(key).and_then(serde_json::Value::as_str).map(str::to_owned);
     let offset = |value: &serde_json::Value, key: &str| value.get(key).and_then(serde_json::Value::as_u64).and_then(|n| usize::try_from(n).ok());
