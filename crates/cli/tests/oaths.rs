@@ -54,7 +54,7 @@ fn specs_report(root: &Path, out: &Path) {
 
 /// One trial per example, like `varar_cargotest`, except that an example can skip itself while it runs.
 ///
-/// Drift is left alone: the run against the fakes reconciles `varar.lock.json`.
+/// Drift is left alone: the run against the fakes reconciles `varar.lock`.
 fn hardware_trials(root: &Path) -> Vec<Trial> {
     let (oaths, workspace) = load_oaths(root);
     let workspace = Arc::new(workspace);
