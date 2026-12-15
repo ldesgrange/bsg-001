@@ -16,7 +16,9 @@ updates:
       varar:
         patterns: ["varar", "varar-*"]
       # Minor and patch releases arrive in one pull request; a major release gets its own.
+      # A group without patterns outranks any wildcard group, so the "*" keeps this one the fallback.
       cargo-minor-and-patch:
+        patterns: ["*"]
         update-types: [minor, patch]
 
   # The actions used by the workflows, which are pinned to a commit.
